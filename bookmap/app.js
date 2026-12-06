@@ -22,30 +22,32 @@ const timeScore = b => {
 };
 // 刊行年を 0〜10 に。1900 年以前は 0、1940 年から今年を 1〜10 に並べる
 const THIS_YEAR = new Date().getFullYear();
-const yearScore = y => !y ? 5 : y < 1900 ? 0 : Math.max(0.5, Math.min(10, 1 + (y - 1940) / (THIS_YEAR - 1940) * 9));
+let YEAR_SPAN = [1940, THIS_YEAR];
+const yearScore = y => !y ? 5 : Math.max(0, Math.min(10, (y - YEAR_SPAN[0]) / Math.max(1, YEAR_SPAN[1] - YEAR_SPAN[0]) * 10));
+function updateYearSpan() {
+  const ys = BOOKS.map(b => b.year).filter(y => y > 1500).sort((a, b) => a - b);
+  YEAR_SPAN = ys.length > 1 && ys[0] !== ys[ys.length - 1] ? [ys[0], ys[ys.length - 1]] : [1940, THIS_YEAR];
+  SETS.forEach(st => st.axes.forEach(a => { if (a.year) [a.lo, a.hi] = [YEAR_SPAN[0] + "年", YEAR_SPAN[1] + "年"]; }));
+}
 const pageScore = p => Math.max(0, Math.min(10, ((p || 300) - 100) / 600 * 10));
 
 const S = k => b => b.scores[k];
+// 軸は kotabooksid の本棚の読み解きから立てた（booklog.js の DIMS と READINGS を参照）
+const ax = (k, note) => ({ lo: DIMS[k][0], hi: DIMS[k][1], get: S(k), note: note || DIMS[k][2] });
 const SETS = [
-  { key: "taste", name: "① 好みのツボ",
-    axes: [
-      { lo: "王道", hi: "越境", get: S("cross"), note: DIMS.cross[2] },
-      { lo: "物語・人物", hi: "謎・仕掛け", get: S("logic"), note: DIMS.logic[2] },
-      { lo: "ウィット", hi: "不穏・ダーク", get: b => (b.scores.eerie + 10 - b.scores.tone) / 2, note: "ユーモア・軽やか ↔ 不気味で暗い" },
-    ] },
-  { key: "reach", name: "② 物語の射程",
-    axes: [
-      { lo: "過去", hi: "未来", get: S("era"), note: DIMS.era[2] },
-      { lo: "わたし", hi: "人類・宇宙", get: S("scale"), note: DIMS.scale[2] },
-      { lo: "古典", hi: "新作", get: b => yearScore(b.year), note: `本が出た年（1940年→${THIS_YEAR}年）` },
-    ] },
-  { key: "trail", name: "③ 読書の航跡", trail: true,
-    axes: [
-      { lo: "現実", hi: "非現実", get: S("real"), note: DIMS.real[2] },
-      { lo: "物語・人物", hi: "謎・仕掛け", get: S("logic"), note: "①と同じ" },
-      { lo: "", hi: "", get: timeScore, note: "読み終えた日", time: true },
-    ] },
-  { key: "record", name: "④ 記録だけ",
+  { key: "power", name: "① 技術と力",
+    axes: [ax("tech"), ax("power"), ax("fiction")],
+    reading: "本棚は二つの極に分かれる。「危うさ × 国家・文明」の角には三体・虐殺器官・ジェノサイドと、同じ問いを史実で追う鯨と原子炉・ホロコースト後の機能不全。反対の「可能性 × 個人」の角にはアンディ・ウィアーの2作と郡司ペギオ幸夫。技術を国家の力として読むか、一人が生きのびる力として読むか。『テクノ専制とコモンへの道』は、その二つのあいだに道を引こうとする本。" },
+  { key: "subject", name: "② 問いの向き",
+    axes: [ax("subject"), ax("tech", "①と同じ"), ax("fiction", "①と同じ")],
+    reading: "左（社会・制度）には新書2冊と鯨と原子炉、右（自然・知性）の奥には郡司ペギオ幸夫の2冊と、科学で謎を解くウィアー。三体はその真ん中を行き来する：物理の謎（球状閃電・三体問題）から宇宙社会学（暗黒森林）へ、そしてまた宇宙の物理へ。社会を問う本は「危うさ」に、自然を問う本は「可能性」に寄る。" },
+  { key: "time", name: "③ 時間と破局",
+    axes: [ax("era"), ax("violence"), { lo: "", hi: "", get: b => yearScore(b.year), note: "本が出た年（原著）", year: true }],
+    reading: "未来を構想する本ほど破局が大きい（三体は巻を追うごとに右上へ登っていく）。ただし例外がウィアーで、同じ未来・宇宙の話でも暴力ではなく協力で終わる。過去を検証する側には、ホロコーストという暴力の記録。静かな問いは郡司ペギオ幸夫と鯨と原子炉。" },
+  { key: "trail", name: "④ 読書の航跡", trail: true,
+    axes: [ax("subject"), ax("tech", "①と同じ"), { lo: "", hi: "", get: timeScore, note: "読み終えた日（無いときは登録した順）", time: true }],
+    reading: "登録した順に見ると、鯨と原子炉・虐殺器官 → 三体シリーズ → 新書2冊 → ジェノサイド → ウィアー → 郡司ペギオ幸夫。「技術と国家の暴力」から始まって、だんだん右（自然・知性）と下（可能性）へ、「科学と知性そのもの」へ関心が移っていく航跡。" },
+  { key: "record", name: "⑤ 記録だけ",
     axes: [
       { lo: "★なし", hi: "★5", get: b => b.rating * 2, note: "ブクログでつけた評価" },
       { lo: "薄い", hi: "厚い", get: b => pageScore(b.pages), note: "ページ数（100〜700）" },
@@ -69,8 +71,8 @@ function updateTimeAxes() {
 const THEME = {
   axis: ["#e4572e", "#24476b", "#e0a526"],
   ratings: { 5: "#e4572e", 4: "#e0a526", 3: "#6f9bc8", 2: "#9aa5b0", 1: "#5c6670" },
-  genres: { "ミステリ": "#e4572e", "特殊設定ミステリ": "#f29ab0", "SF": "#24476b", "文芸": "#3f9c74",
-    "ホラー・幻想": "#1e2833", "ノンフィクション": "#c9b48a", "マンガ": "#8e6cc4", "その他": "#b8c2cc" },
+  genres: { "SF": "#24476b", "技術と社会": "#e4572e", "歴史・政治": "#e0a526", "科学・哲学": "#6f9bc8", "ノンフィクション": "#c9b48a",
+    "ミステリ": "#8e6cc4", "文芸": "#3f9c74", "ホラー・幻想": "#1e2833", "マンガ": "#f29ab0", "その他": "#b8c2cc" },
   authorPalette: ["#e4572e", "#24476b", "#e0a526", "#8e6cc4", "#3f9c74"],
   yearPalette: ["#d5dbe1", "#b8d3c4", "#8fb6d9", "#5b86b3", "#24476b", "#e0a526", "#e4572e"],
   blank: "#fff",
@@ -143,7 +145,7 @@ function makeCover(b) {
   const c = document.createElement("canvas"); c.width = 200; c.height = 290;
   const ctx = c.getContext("2d");
   const col = THEME.genres[b.genre] || "#b8c2cc";
-  const light = ["特殊設定ミステリ", "ノンフィクション", "その他"].includes(b.genre);
+  const light = ["歴史・政治", "ノンフィクション", "マンガ", "その他"].includes(b.genre);
   const ink = light ? "#1e2833" : "#fff";
   ctx.fillStyle = col; ctx.fillRect(0, 0, 200, 290);
   ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(0, 214, 200, 76);
@@ -262,6 +264,7 @@ function buildItems() {
   sorted = [...items].sort((a, b) => a.key.localeCompare(b.key));
   sorted.forEach((it, i) => it.order = i);
   YEARS = [...new Set(BOOKS.map(b => b.read_at.slice(0, 4)).filter(Boolean))].sort();
+  updateYearSpan();
 }
 function loadCover(item) {
   const src = item.b.cover;
@@ -279,7 +282,10 @@ function loadCover(item) {
   img.src = src;
   paint(item);
 }
-const coverSrc = it => it.img ? it.img.src : it.gen.toDataURL();
+// 立体には CORS の通る画像しか使えないが、HTML の <img> ならブクログの表紙をそのまま出せる
+const coverSrc = it => it.img ? it.img.src : (it.b.cover || it.gen.toDataURL());
+// 表紙の画像が読めなかったら、描いた表紙に差し替える
+const coverFallback = (el, it) => el.querySelectorAll("img").forEach(img => img.onerror = () => { img.onerror = null; img.src = it.gen.toDataURL(); });
 
 const palette = () => ({ rating: THEME.ratings, genre: THEME.genres, year: yearColors, author: authorColors })[state.color];
 const colorKey = b => state.color === "rating" ? b.rating : state.color === "year" ? b.read_at.slice(0, 4)
@@ -402,8 +408,9 @@ function showDetail(item) {
     <span class="meta">${stars(b.rating)}<br>${esc(b.genre)}<br>${b.read_at ? esc(b.read_at) + " 読了" : "読了日なし"}<br>
     ${b.pages || "?"}ページ ／ ${b.country ? esc(b.country) + "・" : ""}${b.year || "?"}年</span></div></div>
     ${bars(b)}
+    ${b.note ? `<div class="review"><b>読み解き</b>　${esc(b.note)}</div>` : ""}
     ${b.review ? `<div class="review">${esc(b.review)}</div>` : ""}
-    <details${open ? " open" : ""}><summary>位置を直す${b.edited ? "" : "（いまはジャンルとタグからの推定）"}</summary>
+    <details${open ? " open" : ""}><summary>位置を直す${b.edited ? "" : b.reading ? "（いまは読み解きでの位置）" : "（いまはジャンルと題名からの推定）"}</summary>
       ${Object.entries(DIMS).map(([k, [lo, hi]]) => `<div class="slider"><span>${lo}</span>
         <input type="range" min="0" max="10" step="0.5" value="${b.scores[k]}" data-k="${k}"><span>${hi}</span></div>`).join("")}
       <div class="fields">
@@ -413,6 +420,7 @@ function showDetail(item) {
     </details>
     <div class="links">${b.url ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">ブクログで見る ↗</a>` : ""}</div>`;
   el.querySelector(".close").onclick = clearSelection;
+  coverFallback(el, item);
   el.querySelectorAll("input[type=range]").forEach(r => r.oninput = () => {
     b.scores[r.dataset.k] = +r.value; b.edited = true; placeItems(); zoomTo(item); save();
     el.querySelectorAll(".bar").forEach((n, i) => {
@@ -461,23 +469,28 @@ function cornerStats(set, list) {
 function insightFor(set) {
   const list = scoped().map(it => it.b);
   if (!list.length) return "この期間の本はまだありません。";
-  const estimated = list.some(b => !b.edited) && !set.key.startsWith("record");
-  const tail = estimated && set.key !== "record" ? "<br><span class='note'>位置はジャンルとタグからの推定。本をクリックして「位置を直す」で動かせます。</span>" : "";
+  const readByMe = list.filter(b => b.reading).length >= list.length / 2;
+  const estimated = list.some(b => !b.edited && !b.reading) && set.key !== "record";
+  const tail = estimated ? "<br><span class='note'>読み解きの無い本の位置は、ジャンルと題名からの推定。本をクリックして「位置を直す」で動かせます。</span>" : "";
+  if (readByMe && set.reading) return esc(set.reading) + tail;
   if (set.trail) {
     const g = topOf(countBy(list, b => b.genre))[0], a = topOf(countBy(list, b => b.author))[0];
-    return `読んだ順に線でつないだ ${list.length} 冊。いちばん多いのは${esc(g[0])}（${g[1]}冊）、作家では${esc(a[0])}（${a[1]}冊）。「上から」で見ると移り変わりが分かる。` + tail;
+    const how = list.some(b => b.read_at) ? "読んだ順" : "登録した順";
+    return `${how}に線でつないだ ${list.length} 冊。いちばん多いのは${esc(g[0])}（${g[1]}冊）、作家では${esc(a[0])}（${a[1]}冊）。「上から」で見ると移り変わりが分かる。` + tail;
   }
   if (set.key === "record") {
     const rated = list.filter(b => b.rating), thick = [...list].sort((a, b) => b.pages - a.pages)[0];
-    return `平均 ${Math.round(list.reduce((s, b) => s + (b.pages || 0), 0) / list.length)} ページ、` +
+    return (thick && thick.pages ? `平均 ${Math.round(list.reduce((s, b) => s + (b.pages || 0), 0) / list.length)} ページ、` : "") +
       (rated.length ? `★の平均は ${(rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(1)}。` : "★はまだありません。") +
       (thick && thick.pages ? `いちばん厚いのは『${esc(thick.title)}』（${thick.pages}ページ）。` : "") + "「横から」で見ると、時間と評価の波が分かる。";
   }
-  const cs = cornerStats(set, list).filter(c => c.n >= Math.min(3, Math.ceil(list.length / 10)));
-  if (!cs.length) return "★をつけた本が増えると、好みの偏りがここに出ます。" + tail;
-  const best = cs.sort((a, b) => b.avg - a.avg)[0], most = cornerStats(set, list).sort((a, b) => b.books.length - a.books.length)[0];
+  const all = cornerStats(set, list), most = [...all].sort((a, b) => b.books.length - a.books.length)[0];
+  const cs = all.filter(c => c.n >= Math.min(3, Math.ceil(list.length / 10)));
+  const mostText = `いちばん多く読んでいるのは「${esc(most.label)}」（${most.books.length}冊）。`;
+  if (!cs.length) return mostText + tail;
+  const best = cs.sort((a, b) => b.avg - a.avg)[0];
   return `★の平均がいちばん高いのは「${esc(best.label)}」の側（★${best.avg.toFixed(1)}・${best.n}冊${best.authors.length ? "、" + best.authors.map(esc).join("、") : ""}）。` +
-    (most.label !== best.label ? `いちばん多く読んでいるのは「${esc(most.label)}」（${most.books.length}冊）。` : "") + tail;
+    (most.label !== best.label ? mostText : "") + tail;
 }
 
 // ---- UI ----
@@ -580,35 +593,41 @@ function buildSteps() {
   const g = topOf(countBy(inYear, b => b.genre), 2).map(([k]) => k);
   const authors = topOf(countBy(BOOKS, b => b.author), 3).filter(([, n]) => n >= 2);
   const yearsOf = a => { const ys = BOOKS.filter(b => b.author === a && b.read_at).map(b => b.read_at.slice(0, 4)).sort(); return ys.length ? (ys[0] === ys[ys.length - 1] ? `${ys[0]}年` : `${ys[0]}〜${ys[ys.length - 1].slice(2)}年`) : ""; };
-  const S0 = SETS[0];
-  const corners = cornerStats(S0, BOOKS).filter(c => c.books.length).sort((a, b) => b.avg - a.avg).slice(0, 2);
+  const S0 = SETS[0], TRAIL = SETS.findIndex(st => st.trail);
+  const rated = BOOKS.some(b => b.rating);
+  const corners = cornerStats(S0, BOOKS).filter(c => c.books.length).sort((a, b) => rated ? b.avg - a.avg : b.books.length - a.books.length).slice(0, 3);
+  // 評価が無いときは、よく読んだ作家ごとに代表の一冊（題名のいちばん短いもの）を、読み解き付きで取り上げる
+  const noted = picks.length ? picks : topOf(countBy(BOOKS.filter(b => b.note), b => b.author), 3)
+    .map(([a]) => BOOKS.filter(b => b.author === a && b.note).sort((x, y) => x.title.length - y.title.length)[0]);
   const steps = [
     { kick: "01 ／ SELF INTRODUCTION", cover: true, scope: year, set: 0, color: "genre", view: "斜め", spin: true,
       title: "<span>本を読むのが</span><br><span>割と好きです</span>",
       body: `${year === "all" ? "これまでに" : year + "年に"}読み終えた本は <b>${inYear.length}冊</b>。${pace}ブクログに記録しています。` },
-    { kick: "02 ／ THIS YEAR", scope: year, set: 2, color: "genre", view: "上から", lapse: true,
+    { kick: "02 ／ THIS YEAR", scope: year, set: TRAIL, color: "genre", view: "上から", lapse: true,
       title: `${year === "all" ? "これまで" : year + "年"}はこんな本を<br>読みました`,
       body: `読み終えた順に1冊ずつ。多いのは${g.map(esc).join("と")}。` + (year === "all" ? "" : monthChart(year)) },
-    { kick: `03 ／ BEST ${bestList.length}`, scope: year, set: 0, color: "rating", focus: best.length ? 5 : null, view: "斜め", spin: true,
+    ...(rated ? [{ kick: `03 ／ BEST ${bestList.length}`, scope: year, set: 0, color: "rating", focus: best.length ? 5 : null, view: "斜め", spin: true,
       title: best.length ? `特に面白かった${best.length}冊` : "評価の高かった本",
-      body: "読んだ順に<ol>" + bestList.map(b => `<li>${esc(b.title)}（${esc(b.author)}）</li>`).join("") + "</ol>" },
-    ...picks.map((b, i) => ({ kick: `PICK UP ${i + 1} ／ ${picks.length}`, optional: true, scope: year, set: 0, color: "rating", pick: b.id,
-      body: b.review ? esc(b.review.length > 160 ? b.review.slice(0, 160) + "…" : b.review) : `${esc(b.genre)}・${b.pages || "?"}ページ。${esc(b.read_at)}に読了。` })),
+      body: "読んだ順に<ol>" + bestList.map(b => `<li>${esc(b.title)}（${esc(b.author)}）</li>`).join("") + "</ol>" }] : []),
+    ...noted.map((b, i) => ({ kick: `PICK UP ${i + 1} ／ ${noted.length}`, optional: true, scope: year, set: 0, color: rated ? "rating" : "genre", pick: b.id,
+      body: b.review ? esc(b.review.length > 160 ? b.review.slice(0, 160) + "…" : b.review)
+        : b.note ? esc(b.note) : `${esc(b.genre)}・${b.pages || "?"}ページ。${esc(b.read_at)}に読了。` })),
   ];
-  if (YEARS.length > 1) steps.push({ kick: `04 ／ ${YEARS.length} YEARS`, set: 2, color: "genre", view: "上から", lapse: true,
+  if (YEARS.length > 1) steps.push({ kick: `04 ／ ${YEARS.length} YEARS`, set: TRAIL, color: "genre", view: "上から", lapse: true,
     title: `${YEARS.length}年で見ると`,
     body: (authors.length ? "よく読んだ作家<ul>" + authors.map(([a, n]) => `<li>${esc(a)} ${n}冊（${yearsOf(a)}）</li>`).join("") + "</ul>" : "") + yearChart() });
   computePalettes();
   const hlAuthors = Object.keys(authorColors).filter(a => a !== "ほかの★5");
-  steps.push({ kick: "05 ／ MY TASTE", set: 0, color: "author", highlight: { authors: hlAuthors, rating: 5 }, view: "上から",
-    title: "好みのツボ",
-    body: `<span class='soft'>真上から見た図。横は ${S0.axes[0].lo} ↔ ${S0.axes[0].hi}、縦は ${S0.axes[2].lo} ↔ ${S0.axes[2].hi}。</span>` +
-      (corners.length ? "<ul class='corners'>" + corners.map(c => `<li><b>${esc(c.label)}</b>（★${c.avg.toFixed(1)}）<br>${
+  steps.push({ kick: "05 ／ MY TASTE", set: 0, color: "author", highlight: { authors: hlAuthors, rating: 5 }, view: "正面",
+    title: S0.name.replace(/^\S+\s/, ""),
+    body: `<span class='soft'>正面から見た図。横は ${S0.axes[0].lo} ↔ ${S0.axes[0].hi}、縦は ${S0.axes[1].lo} ↔ ${S0.axes[1].hi}。</span>` +
+      (BOOKS.filter(b => b.reading).length >= BOOKS.length / 2 && S0.reading ? `<p>${esc(S0.reading)}</p>` : "") +
+      (corners.length ? "<ul class='corners'>" + corners.map(c => `<li><b>${esc(c.label)}</b>（${rated ? "★" + c.avg.toFixed(1) : c.books.length + "冊"}）<br>${
         c.authors.map(a => `<i class='chip' style='background:${authorColors[a] || "#b8c2cc"}'></i>${esc(a)}`).join("　") || c.books.slice(0, 2).map(b => "『" + esc(b.title) + "』").join("")}</li>`).join("") + "</ul>" : "") });
   steps.push({ kick: "06 ／ PLEASE TELL ME", cover: true, set: 1, color: "genre", view: "斜め", spin: true,
     title: "<span>おすすめの本を</span><br><span>教えてください！</span>",
-    body: "たぶん好きなもの<ul>" + topOf(countBy(BOOKS.filter(b => b.rating >= 4), b => b.genre), 3)
-      .map(([gn]) => `<li>${esc(gn)}（${[...new Set(BOOKS.filter(b => b.genre === gn && b.rating >= 4).map(b => b.author))].slice(-2).map(esc).join("、")}）</li>`).join("") + "</ul>{qr}" });
+    body: "たぶん好きなもの<ul>" + topOf(countBy(BOOKS.filter(b => !rated || b.rating >= 4), b => b.genre), 3)
+      .map(([gn]) => `<li>${esc(gn)}（${[...new Set(BOOKS.filter(b => b.genre === gn && (!rated || b.rating >= 4)).map(b => b.author))].slice(-2).map(esc).join("、")}）</li>`).join("") + "</ul>{qr}" });
   steps.forEach(s => { if (s.focus === null) delete s.focus; });
   return steps;
 }
@@ -649,6 +668,7 @@ function showStep(i, keepCamera) {
     </div>`;
   const go = { prev: prevStep, next: nextStep, skip: skipOptional, end: endPresentation };
   cap.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go[b.dataset.go]());
+  if (pit) coverFallback(cap, pit);
   shiftView();
 }
 const nextStep = () => showStep(state.step + 1);
@@ -673,7 +693,7 @@ document.getElementById("menuToggle").onclick = () => {
 addEventListener("keydown", e => {
   if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
   if (document.getElementById("importer").classList.contains("open")) { if (e.key === "Escape") closeImporter(); return; }
-  if (["1", "2", "3", "4"].includes(e.key)) applySet(+e.key - 1);
+  if (/^[1-9]$/.test(e.key) && +e.key <= SETS.length) applySet(+e.key - 1);
   if (e.key === " ") { e.preventDefault(); controls.autoRotate = !controls.autoRotate; renderUI(); }
   if (e.key === "p" || e.key === "P") showStep(0);
   if (e.key === "Escape") { if (state.selected) clearSelection(); else if (state.step >= 0) endPresentation(); }
@@ -788,13 +808,14 @@ function setBooks(list, source, { merge = false } = {}) {
   STEPS = [];
   buildItems();
   state.focus = null;
+  if (state.color === "rating" && !BOOKS.some(b => b.rating)) state.color = "genre";  // ★が一つも無ければジャンルで塗る
   const last = YEARS[YEARS.length - 1];
   applyScope(last && BOOKS.filter(b => b.read_at.startsWith(last)).length >= 8 ? last : "all");
   applySet(state.set, true);
   save();
-  enrichBooks(BOOKS.filter(b => !b.cover || !b.year || !b.pages), changed => {
-    changed.forEach(b => { const it = byId[b.id]; if (it) loadCover(it); });
-    placeItems(); save();
+  enrichBooks(BOOKS.filter(b => !b.cover || !b.year || !b.pages || b.author === "（作者不明）"), changed => {
+    changed.forEach(b => { const it = byId[b.id]; if (it) { it.gen = makeCover(b); loadCover(it); } });
+    updateYearSpan(); computePalettes(); placeItems(); refresh(); save();
   });
 }
 function load() {
@@ -853,7 +874,7 @@ async function loadUser(id) {
     USER_ID = id;
     setBooks(r.books, `ブクログ @${id} の本棚から`);
     updateProfileLink();
-    setStatus(`${r.books.length}冊を読み込みました`);
+    setStatus(`${r.books.length}冊を読み込みました${r.skipped ? `（読みたい・積読などの ${r.skipped}冊は除外）` : ""}`);
     toast(`@${id} の本棚から ${r.books.length}冊`);
     return true;
   } catch (e) {

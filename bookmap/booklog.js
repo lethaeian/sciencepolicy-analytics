@@ -1,59 +1,104 @@
 /* ブクログのデータを地図用の本の形にする。
  *
  * 本の形: { id, title, author, read_at "YYYY-MM-DD" | "", added_at, rating 0〜5, pages, genre, year, country,
- *           isbn, asin, url, cover, tags, review, scores { real, logic, tone, eerie, cross, era, scale }, edited }
+ *           isbn, asin, url, cover, tags, review, note, scores { tech, power, fiction, era, violence, subject }, edited }
  */
 "use strict";
 
-const GENRES = ["ミステリ", "特殊設定ミステリ", "SF", "文芸", "ホラー・幻想", "ノンフィクション", "マンガ", "その他"];
+const GENRES = ["SF", "技術と社会", "歴史・政治", "科学・哲学", "ノンフィクション", "ミステリ", "文芸", "ホラー・幻想", "マンガ", "その他"];
 
-// 位置を決める 7 つのものさし（0〜10）。両端の言葉は詳細のスライダーにも出す
+// 位置を決める 6 つのものさし（0〜10）。
+// kotabooksid の本棚（三体・虐殺器官・ジェノサイド・鯨と原子炉・テクノ専制とコモンへの道・アンディ・ウィアー・郡司ペギオ幸夫…）を
+// 読み解いて立てた。柱は二本：「技術と力は誰のものか」と「科学・知性・時間そのものの仕組み」。
 const DIMS = {
-  cross: ["王道", "越境", "ジャンルの決まりどおり ↔ 決まりをずらす・混ぜる"],
-  logic: ["物語・人物", "謎・仕掛け", "何で読ませるか"],
-  tone:  ["重い", "軽やか", "読み味の軽さ・ユーモア"],
-  eerie: ["穏やか", "不穏・ダーク", "不気味さ・暗さ"],
-  era:   ["過去", "未来", "舞台の時代"],
-  scale: ["わたし", "人類・宇宙", "物語が扱う範囲"],
-  real:  ["現実", "非現実", "現実そのまま 〜 特殊設定 〜 宇宙・異世界"],
+  tech:     ["可能性", "危うさ", "技術をどう描くか：未来をひらく道具 ↔ 支配・破局の装置"],
+  power:    ["市民・個人", "国家・文明", "力の担い手：一人ひとりやコモン ↔ 国家・帝国・文明そのもの"],
+  fiction:  ["事実・記録", "思考実験", "史実や調査で迫る ↔ 物語の仮定で迫る"],
+  era:      ["過去を検証", "未来を構想", "時間の向き：起きたことを問い直す ↔ これから起きることを想像する"],
+  violence: ["静かな問い", "暴力・破局", "戦争・虐殺・文明の滅亡がどれだけ中心にあるか"],
+  subject:  ["社会・制度", "自然・知性", "何を問うか：国家や制度や歴史 ↔ 物理・生命・心・時間"],
 };
 
-// ジャンルごとの出発点。ここからタグの言葉で少し動かし、最後は本ごとに直せる
+// ジャンルごとの出発点。ここから題名やタグの言葉で少し動かし、最後は本ごとに直せる
 const BASE = {
-  "ミステリ":         { real: 2, logic: 8, tone: 5, eerie: 5, cross: 3, era: 5, scale: 2 },
-  "特殊設定ミステリ": { real: 6, logic: 8, tone: 5, eerie: 6, cross: 7, era: 5, scale: 3 },
-  "SF":               { real: 9, logic: 5, tone: 4, eerie: 4, cross: 5, era: 8, scale: 7 },
-  "文芸":             { real: 2, logic: 2, tone: 5, eerie: 3, cross: 4, era: 5, scale: 2 },
-  "ホラー・幻想":     { real: 6, logic: 3, tone: 3, eerie: 9, cross: 6, era: 5, scale: 3 },
-  "ノンフィクション": { real: 0, logic: 6, tone: 5, eerie: 2, cross: 3, era: 5, scale: 5 },
-  "マンガ":           { real: 5, logic: 4, tone: 7, eerie: 3, cross: 5, era: 5, scale: 4 },
-  "その他":           { real: 3, logic: 4, tone: 5, eerie: 3, cross: 4, era: 5, scale: 3 },
+  "SF":               { tech: 6, power: 7, fiction: 9, era: 8, violence: 6, subject: 8 },
+  "技術と社会":       { tech: 6.5, power: 5.5, fiction: 1, era: 6, violence: 2.5, subject: 3 },
+  "歴史・政治":       { tech: 5, power: 7, fiction: 1, era: 2, violence: 6, subject: 1 },
+  "科学・哲学":       { tech: 4.5, power: 1.5, fiction: 2, era: 5, violence: 0.5, subject: 9 },
+  "ノンフィクション": { tech: 5, power: 5, fiction: 1, era: 4, violence: 3, subject: 4 },
+  "ミステリ":         { tech: 4, power: 2, fiction: 7, era: 5, violence: 6, subject: 3 },
+  "文芸":             { tech: 4, power: 2, fiction: 7, era: 5, violence: 3, subject: 3 },
+  "ホラー・幻想":     { tech: 5, power: 2.5, fiction: 8.5, era: 5, violence: 7, subject: 5 },
+  "マンガ":           { tech: 5, power: 4, fiction: 8, era: 5, violence: 4, subject: 5 },
+  "その他":           { tech: 5, power: 4, fiction: 4, era: 5, violence: 3, subject: 5 },
 };
 const NUDGES = [
-  [/ユーモア|コメディ|笑|爽快|軽快|ほのぼの|日常の謎/, { tone: +3, eerie: -2 }],
-  [/ダーク|不穏|イヤミス|鬱|残酷|狂気|怪談|ホラー/, { eerie: +3, tone: -2 }],
-  [/本格|トリック|密室|館|叙述/, { logic: +2, cross: -1 }],
-  [/特殊設定|ループ|タイムリープ|異能/, { real: +3, cross: +2 }],
-  [/宇宙|銀河|人類|文明|地球/, { scale: +3, real: +2 }],
-  [/未来|近未来|AI|ロボット|ディストピア/, { era: +3 }],
-  [/歴史|時代小説|戦国|江戸|明治|古代|中世/, { era: -4, real: -1 }],
-  [/恋愛|家族|青春|自伝|エッセイ|私小説/, { scale: -2, logic: -2 }],
-  [/ファンタジー|異世界|魔法/, { real: +4, cross: +1 }],
-  [/警察|刑事|ハードボイルド|社会派/, { real: -2, tone: -1 }],
-  [/幻想|奇想|不条理|実験/, { cross: +3, real: +2 }],
+  [/技術|テクノ|AI|人工知能|デジタル|原子力|原子炉|電力|監視|サイバー|情報/, { tech: +1.5 }],
+  [/民主|コモン|市民|多元|協働|自治/, { power: -2, tech: -1.5 }],
+  [/国家|帝国|総動員|軍|ファシズム|独裁|専制/, { power: +2, violence: +1 }],
+  [/虐殺|ホロコースト|ジェノサイド|戦争|破局|滅亡|核/, { violence: +3 }],
+  [/宇宙|文明|人類|銀河|地球/, { power: +2.5, era: +1 }],
+  [/未来|近未来|2\d{3}年/, { era: +2 }],
+  [/歴史|戦前|戦後|明治|大正|昭和|近代|史/, { era: -3 }],
+  [/家族|恋愛|青春|自伝|エッセイ|私小説|日記/, { power: -3, violence: -2 }],
+  [/量子|物理|生命|進化|意識|知能|知性|時間|宇宙|数学/, { subject: +2 }],
+  [/制度|政治|国家|法|経済|民主|歴史/, { subject: -2 }],
 ];
+
+// kotabooksid の本棚の読み解き（ISBN-10 ごと）。原著の年・ジャンル・位置・ひとこと
+const READINGS = {
+  "4087213692": { year: 2025, genre: "技術と社会", scores: { tech: 3, power: 2.5, fiction: 1.5, era: 8.5, violence: 1.5, subject: 1 },
+    note: "技術を国家や巨大企業の手から市民の側へ取り戻す、という処方箋の本。棚の中でただ一冊、「可能性 × 市民」の角にいる。" },
+  "4040824954": { genre: "歴史・政治", scores: { tech: 5, power: 7.5, fiction: 0.5, era: 2.5, violence: 8, subject: 0.5 },
+    note: "技術ではなく国家と記憶の本。ドイツとイスラエルが、加害と犠牲の関係をどう引き受け損ねたかを追う。" },
+  "4150124752": { year: 2004, author: "劉慈欣", genre: "SF", scores: { tech: 7, power: 6.5, fiction: 9, era: 6, violence: 7, subject: 7.5 },
+    note: "球電を兵器にしようとする研究者たちの話。科学の発見が、そのまま軍の力になる。" },
+  "4150124345": { year: 2008, author: "劉慈欣", genre: "SF", scores: { tech: 7, power: 9, fiction: 9.5, era: 5.5, violence: 7, subject: 7 },
+    note: "文化大革命から始まり、異星文明に「科学の進歩を止められる」話へ。技術は文明どうしの力くらべの道具。" },
+  "4150124426": { year: 2008, author: "劉慈欣", genre: "SF", scores: { tech: 7.5, power: 9.5, fiction: 9.5, era: 8, violence: 8.5, subject: 5.5 },
+    note: "暗黒森林。宇宙の文明は互いに見つかれば撃たれる、という冷たい社会学。" },
+  "4150124434": { year: 2008, author: "劉慈欣", genre: "SF", scores: { tech: 7.5, power: 9.5, fiction: 9.5, era: 8.5, violence: 8.5, subject: 5 },
+    note: "抑止としての「呪文」。一人の人間が文明の安全を握る。" },
+  "4150124493": { year: 2010, author: "劉慈欣", genre: "SF", scores: { tech: 7, power: 10, fiction: 10, era: 9.5, violence: 9.5, subject: 7 },
+    note: "抑止が崩れたあとの人類。時間のスケールが一気に広がる。" },
+  "4150124507": { year: 2010, author: "劉慈欣", genre: "SF", scores: { tech: 7, power: 10, fiction: 10, era: 10, violence: 9.5, subject: 8 },
+    note: "宇宙そのものの終わりまで。棚の中でいちばん「未来 × 文明 × 破局」の端。" },
+  "4150309841": { year: 2007, author: "伊藤計劃", genre: "SF", scores: { tech: 9, power: 7, fiction: 8, era: 7.5, violence: 9.5, subject: 3.5 },
+    note: "監視と追跡の行き届いた近未来で、言葉の文法が虐殺を起こす。技術の「危うさ」をいちばん鋭く描く一冊。" },
+  "4314008172": { year: 1986, author: "ラングドン・ウィナー", genre: "技術と社会", scores: { tech: 8.5, power: 6, fiction: 0.5, era: 4.5, violence: 3, subject: 2.5 },
+    note: "「人工物に政治はあるか」。技術は中立な道具ではなく、作りの中に力の配分を埋め込む、という古典。" },
+  "4622098768": { author: "山本義隆", genre: "技術と社会", scores: { tech: 9, power: 9, fiction: 0.5, era: 1.5, violence: 6, subject: 1.5 },
+    note: "戦時日本の電力国家管理を軸に、技術官僚と国家総動員の結びつきを掘る。『三体』や『虐殺器官』が物語で描く「技術と国家」を、史実で追う本。" },
+};
+
+Object.assign(READINGS, {
+  "4048741837": { year: 2011, author: "高野和明", genre: "SF", scores: { tech: 6, power: 8, fiction: 8.5, era: 6.5, violence: 9, subject: 6.5 },
+    note: "人類より賢い新しい種が生まれたら、国家はそれを消しにかかる。『虐殺器官』と同じく、ジェノサイドを国家の論理として描く。" },
+  "4150119716": { year: 2011, author: "アンディ・ウィアー", genre: "SF", scores: { tech: 1.5, power: 1.5, fiction: 8, era: 7, violence: 1.5, subject: 8.5 },
+    note: "火星に一人取り残された植物学者が、科学と工夫だけで生き延びる。技術は支配の道具ではなく、生きるための道具。三体と真逆の端にいる。" },
+  "4152100702": { year: 2021, author: "アンディ・ウィアー", genre: "SF", scores: { tech: 2, power: 4.5, fiction: 9, era: 8, violence: 2, subject: 9 },
+    note: "記憶を失った理科教師が、太陽を蝕む微生物から人類を救いに行く。文明の危機を、一人の科学で解く。" },
+  "4152100710": { year: 2021, author: "アンディ・ウィアー", genre: "SF", scores: { tech: 2, power: 4, fiction: 9, era: 8, violence: 1.5, subject: 9 },
+    note: "出会った異星人と手を組む。『三体』の暗黒森林とは正反対の答えで、棚の中でいちばん希望の側にいる宇宙SF。" },
+  "4065145139": { year: 2019, author: "郡司ペギオ幸夫", genre: "科学・哲学", scores: { tech: 4.5, power: 1, fiction: 1.5, era: 5, violence: 0.5, subject: 9.5 },
+    note: "人工知能とも自然知能とも違う、知覚の外からやってくるものを受け入れる「天然知能」を論じる。知性を、力ではなく開かれ方の側から問う。" },
+  "4062584220": { year: 2008, author: "郡司ペギオ幸夫", genre: "科学・哲学", scores: { tech: 4.5, power: 1, fiction: 2, era: 5, violence: 0.5, subject: 10 },
+    note: "デジャブ、因果、量子論から「時間とは何か」を考える。棚のもう一本の柱、「科学と知性そのもの」のいちばん奥。" },
+});
 
 const hashStr = s => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) | 0; return h; };
 const clamp10 = v => Math.max(0, Math.min(10, v));
 
 function guessGenre(text, ccode) {
   const t = text || "";
-  if (/特殊設定/.test(t)) return "特殊設定ミステリ";
+  if (/SF|ＳＦ|サイエンス・?フィクション|スペースオペラ|ハヤカワ文庫JA|創元SF/i.test(t)) return "SF";
   if (/ミステリ|ミステリー|推理|探偵|本格|警察小説/.test(t)) return "ミステリ";
-  if (/SF|ＳＦ|サイエンス・?フィクション|スペースオペラ/i.test(t)) return "SF";
   if (/ホラー|怪談|幻想|怪奇|ファンタジー/.test(t)) return "ホラー・幻想";
   if (/漫画|マンガ|コミック|まんが/.test(t)) return "マンガ";
-  if (/ノンフィクション|新書|ビジネス|経済|歴史|科学|評論|エッセイ|随筆|実用|哲学|社会|自己啓発|ルポ|伝記|技術|IT|心理|教育/.test(t)) return "ノンフィクション";
+  if (/哲学|量子|物理学|生命|意識|知能|時間論|認知|数学|選書メチエ/.test(t) && !/技術|テクノ/.test(t)) return "科学・哲学";
+  if (/技術|テクノ|科学技術|AI|人工知能|デジタル|原子力|原子炉|情報社会|インターネット|プラットフォーム/.test(t)) return "技術と社会";
+  if (/歴史|政治|戦争|ホロコースト|国家|外交|民主主義|帝国|戦後|戦前/.test(t)) return "歴史・政治";
+  if (/ノンフィクション|新書|選書|ビジネス|経済|科学|評論|エッセイ|随筆|実用|哲学|社会|自己啓発|ルポ|伝記|IT|心理|教育/.test(t)) return "ノンフィクション";
   if (/小説|文学|文芸|文庫/.test(t)) return "文芸";
   // Cコード（C + 対象 + 形態 + 内容 2 桁）の内容で決める
   const m = /^C?\d{2}(\d{2})$/.exec(ccode || "");
@@ -61,30 +106,53 @@ function guessGenre(text, ccode) {
     const c = +m[1];
     if (c === 79) return "マンガ";
     if (c >= 90) return "文芸";
-    if (c >= 0 && c < 90) return "ノンフィクション";
+    if (c >= 20 && c < 40) return "歴史・政治";
+    if (c >= 40 && c < 60) return "技術と社会";
+    return "ノンフィクション";
   }
-  return t ? "その他" : "文芸";
+  return t.trim() ? "その他" : "文芸";
 }
 
 function estimateScores(b) {
   const base = { ...(BASE[b.genre] || BASE["その他"]) };
-  const text = [b.genre, ...(b.tags || []), b.category || "", b.title || ""].join(" ");
+  const text = [b.genre, ...(b.tags || []), b.category || "", b.title || "", b.label || ""].join(" ");
   for (const [re, d] of NUDGES) if (re.test(text)) for (const k in d) base[k] += d[k];
   // 同じジャンルの本が一点に重ならないよう、本ごとに決まった小さなずれを足す
   for (const k in base) base[k] = clamp10(Math.round((base[k] + ((Math.abs(hashStr(b.id + k)) % 300) / 100 - 1.5)) * 10) / 10);
   return base;
 }
 
+// openBD などの「劉,慈欣,1963- 大森,望,1961-」のような著者欄から、最初の一人の名前を取り出す
+function cleanAuthor(s) {
+  let a = (s || "").trim().split(/\s+(?=\S+,)|[／/、]|\s{2,}/)[0] || "";
+  a = a.replace(/\s*[（(](著|作|編|訳|著者|原作)[)）]/g, "").replace(/,?\s*\d{4}-(\d{4})?$/, "").trim();
+  if (/^[A-Za-z' .-]+,[A-Za-z' .-]+$/.test(a)) { const [last, first] = a.split(","); return `${first.trim()} ${last.trim()}`; }
+  a = a.replace(/[,，]/g, "").replace(/\s+/g, " ");
+  const parts = a.split(" ");
+  // 「綾辻 行人」のような姓と名の空き（どちらも漢字・かな 1〜3 字）はつなぐ。それ以外の空きは複数の著者の区切り
+  if (parts.length === 2 && parts.every(p => /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々]{1,3}$/u.test(p))) return parts.join("");
+  return parts[0];
+}
+
 function finishBook(b) {
   b.id = b.id || "h" + Math.abs(hashStr((b.title || "") + "|" + (b.author || "")));
   b.title = (b.title || "（題名なし）").trim();
-  b.author = (b.author || "").replace(/\s*[（(](著|作|編|訳|著者)[)）]/g, "").split(/[,、/／]/)[0].trim() || "（作者不明）";
+  // 「(ハヤカワ文庫SF)」「(集英社新書)」のような叢書名は題名から外し、ジャンルの手がかりに回す
+  const lab = /\s*[（(]([^()（）]*(文庫|新書|ブックス|選書|叢書|ノベルス)[^()（）]*)[)）]\s*$/.exec(b.title);
+  if (lab) { b.label = lab[1]; b.title = b.title.slice(0, lab.index).trim(); }
+  const rd = READINGS[b.asin] || READINGS[(b.id || "").replace(/^bl-/, "")];
+  if (rd && !b.edited) {
+    if (!b.author || b.author === "（作者不明）") b.author = rd.author || "";
+    if (rd.year) b.year = rd.year;
+    b.genre = rd.genre; b.note = rd.note; b.scores = { ...rd.scores }; b.reading = true;
+  }
+  b.author = cleanAuthor(b.author) || "（作者不明）";
   b.read_at = b.read_at || "";
   b.rating = Math.max(0, Math.min(5, +b.rating || 0));
   b.pages = +b.pages || 0;
   b.year = +b.year || 0;
   b.tags = b.tags || [];
-  b.genre = GENRES.includes(b.genre) ? b.genre : guessGenre([b.genre, b.category, ...b.tags].join(" "), b.ccode);
+  b.genre = GENRES.includes(b.genre) ? b.genre : guessGenre([b.genre, b.category, b.label, ...b.tags, b.title].join(" "), b.ccode);
   b.country = b.country || "";
   if (!b.scores || Object.keys(DIMS).some(k => typeof b.scores[k] !== "number")) { b.scores = estimateScores(b); b.edited = false; }
   if (!b.isbn && b.asin && /^\d{9}[\dX]$/i.test(b.asin)) b.isbn = isbn10to13(b.asin);
@@ -168,9 +236,9 @@ function fromJSON(text) {
 function fromScraped(list) {
   const seen = new Set();
   return list.map((x, i) => {
-    const asin = x.asin || (/\/item\/\d+\/([^/?#]+)/.exec(x.url || "") || [])[1] || "";
+    const asin = x.asin || (/\/(?:item|archives)\/\d+\/([^/?#]+)/.exec(x.url || "") || [])[1] || "";
     return finishBook({
-      id: asin ? "bl-" + asin : "", asin, url: x.url, title: x.title, author: x.author || "",
+      id: asin ? "bl-" + asin : "", asin, url: asin ? `https://booklog.jp/item/1/${asin}` : x.url, title: x.title, author: x.author || "",
       cover: (x.cover || x.image || "").replace(/^http:/, "https:"), rating: +x.rating || 0,
       read_at: dateOnly(x.read_at || x.read || ""), added_at: "", order: i, genre: x.genre || x.catalog || "",
       tags: x.tags || [],
@@ -193,22 +261,25 @@ function jsonp(url, ms = 9000) {
 }
 async function fromBooklogUser(id) {
   id = encodeURIComponent(id.trim());
-  const urls = [`https://api.booklog.jp/v2/json/${id}?count=10000`, `https://api.booklog.jp/json/${id}?count=10000`];
-  let last;
-  for (const u of urls) {
-    try {
-      const d = await jsonp(u);
-      const books = Array.isArray(d) ? d : (d.books || d.items || []);
-      if (books.length) return { books: fromScraped(books), skipped: 0, name: d.tana && (d.tana.name || d.tana.account) };
-      last = new Error("本棚が空か、公開されていません");
-    } catch (e) { last = e; }
+  const api = q => jsonp(`https://api.booklog.jp/v2/json/${id}?count=1000${q}`);
+  let d;
+  try { d = await api(""); } catch (e) { d = await jsonp(`https://api.booklog.jp/json/${id}?count=1000`); }
+  const all = Array.isArray(d) ? d : (d.books || d.items || []);
+  if (!all.length) throw new Error("本棚が空か、公開されていません");
+  // 読みたい（1）・いま読んでる（2）・積読（4）を除いた本を「読んだ本」とする（状況を付けていない本は残す）
+  const skip = new Set();
+  for (const st of [1, 2, 4]) {
+    try { ((await api(`&status=${st}`)).books || []).forEach(b => skip.add(b.url)); } catch (e) { /* 取れなければ除かない */ }
   }
-  throw last;
+  const read = all.filter(b => !skip.has(b.url));
+  // API は新しく登録した順に返すので、逆にして古い順（地図の時間の軸）にする
+  return { books: fromScraped(read.reverse()), skipped: all.length - read.length, name: d.tana && (d.tana.name || d.tana.account) };
 }
 
 // ---- 表紙・刊行年・ページ数を補う（openBD → Google Books） ----
 async function enrichBooks(books, onUpdate) {
-  const need = books.filter(b => b.isbn && b.isbn.length === 13 && (!b.cover || !b.year || !b.pages));
+  const noAuthor = b => !b.author || b.author === "（作者不明）";
+  const need = books.filter(b => b.isbn && b.isbn.length === 13 && (!b.cover || !b.year || !b.pages || noAuthor(b)));
   for (let i = 0; i < need.length; i += 100) {
     const chunk = need.slice(i, i + 100);
     try {
@@ -219,6 +290,7 @@ async function enrichBooks(books, onUpdate) {
         const b = chunk[k], s = d.summary || {};
         const dd = (d.onix && d.onix.DescriptiveDetail) || {};
         if (!b.cover && s.cover) b.cover = s.cover;
+        if (noAuthor(b) && s.author) b.author = cleanAuthor(s.author);
         if (!b.year && s.pubdate) b.year = parseInt(s.pubdate.slice(0, 4)) || 0;
         const ext = (dd.Extent || []).find(e => e.ExtentValue);
         if (!b.pages && ext) b.pages = +ext.ExtentValue || 0;
@@ -239,6 +311,7 @@ async function enrichBooks(books, onUpdate) {
       const d = await r.json();
       const v = d.items && d.items[0] && d.items[0].volumeInfo;
       if (v) {
+        if (noAuthor(b) && v.authors) b.author = v.authors[0];
         if (v.imageLinks && v.imageLinks.thumbnail) b.cover = v.imageLinks.thumbnail.replace(/^http:/, "https:");
         if (!b.pages && v.pageCount) b.pages = v.pageCount;
         if (!b.year && v.publishedDate) b.year = parseInt(v.publishedDate) || 0;
