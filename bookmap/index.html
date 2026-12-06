@@ -11,6 +11,11 @@
   html, body { margin: 0; height: 100%; overflow: hidden; }
   .deco { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
   canvas.stage { position: fixed; inset: 0; z-index: 1; }
+  canvas.stage.top { pointer-events: none; }
+  /* 本は立体の上に重ねた HTML のキャンバス。位置と大きさは毎フレーム transform で決める */
+  #books { position: fixed; inset: 0; z-index: 1; overflow: hidden; touch-action: none; }
+  .book { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: none; will-change: transform; }
+  .book.off { pointer-events: none; }
   #panel, #legend, #tip, #hint, #caption, #detail, #importer, #toast { z-index: 2; }
   #panel { position: fixed; top: 18px; left: 18px; width: 340px; max-height: calc(100dvh - 36px); overflow-y: auto; box-sizing: border-box; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 7px 0; }

@@ -123,18 +123,18 @@ function drawLabel(ctx, text, color) {
   ctx.font = font; ctx.textBaseline = "middle"; ctx.fillStyle = "#1e2833"; ctx.fillText(text, 58, 40);
 }
 // 白フチと濃紺の線の切り抜き。評価・ジャンルは上の端から出る栞のタブ
-function drawBook(ctx, img, W, H, col, depth, fill) {
-  const line = 5, border = fill && col ? 18 : 12;
+function drawBook(ctx, img, W, H, col, depth, fill, k = 1) {
+  const line = 5 * k, border = (fill && col ? 18 : 12) * k;
   const fw = W + 2 * (line + border), fh = H + 2 * (line + border), dy = Math.round(depth * .55);
-  ctx.canvas.width = fw + depth + 34; ctx.canvas.height = fh + dy + 34;
-  const x = 4, y = 30 + dy;
+  ctx.canvas.width = fw + depth + 34 * k; ctx.canvas.height = fh + dy + 34 * k;
+  const x = 4 * k, y = 30 * k + dy;
   ctx.lineJoin = "round";
-  drawPages(ctx, x, y, fw, fh, depth, dy, "#fff", "rgba(30,40,51,.3)", "#1e2833", 4);
+  drawPages(ctx, x, y, fw, fh, depth, dy, "#fff", "rgba(30,40,51,.3)", "#1e2833", 4 * k);
   if (col) {
-    const tx = x + fw - 62, top = y - dy - 24;
-    ctx.beginPath(); ctx.moveTo(tx, y + 10); ctx.lineTo(tx, top); ctx.lineTo(tx + 14, top + 10);
-    ctx.lineTo(tx + 28, top); ctx.lineTo(tx + 28, y + 10); ctx.closePath();
-    ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#1e2833"; ctx.stroke();
+    const tx = x + fw - 62 * k, top = y - dy - 24 * k;
+    ctx.beginPath(); ctx.moveTo(tx, y + 10 * k); ctx.lineTo(tx, top); ctx.lineTo(tx + 14 * k, top + 10 * k);
+    ctx.lineTo(tx + 28 * k, top); ctx.lineTo(tx + 28 * k, y + 10 * k); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 4 * k; ctx.strokeStyle = "#1e2833"; ctx.stroke();
   }
   ctx.fillStyle = "#1e2833"; ctx.fillRect(x, y, fw, fh);
   ctx.fillStyle = fill && col ? col : "#fff"; ctx.fillRect(x + line, y + line, fw - 2 * line, fh - 2 * line);
@@ -174,6 +174,19 @@ renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.domElement.className = "stage";
 document.body.appendChild(renderer.domElement);
+// 本は WebGL の絵（テクスチャ）ではなく、立体の上に重ねた HTML のキャンバスで描く。
+// こうすると、ブクログの表紙のように CORS の無い画像もそのまま使える
+const shelf = document.createElement("div");
+shelf.id = "books";
+document.body.appendChild(shelf);
+// 軸の札は本より手前に出したいので、透明な二枚目の WebGL を重ねる
+const topRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+topRenderer.setClearColor(0x000000, 0);
+topRenderer.setPixelRatio(window.devicePixelRatio);
+topRenderer.setSize(innerWidth, innerHeight);
+topRenderer.domElement.className = "stage top";
+document.body.appendChild(topRenderer.domElement);
+const labelScene = new THREE.Scene();
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 2000);
 const shiftView = () => {
@@ -190,7 +203,7 @@ const shiftView = () => {
 };
 camera.position.set(150, 95, 170);
 shiftView();
-const controls = new THREE.OrbitControls(camera, renderer.domElement);
+const controls = new THREE.OrbitControls(camera, shelf);
 controls.enableDamping = true;
 controls.autoRotateSpeed = 1.2;
 let camTarget = null, lookTarget = null;
@@ -224,14 +237,14 @@ function textSprite(text, color) {
 }
 let axisLabels = [];
 function drawAxisLabels() {
-  axisLabels.forEach(s => { scene.remove(s); s.material.map.dispose(); s.material.dispose(); });
+  axisLabels.forEach(s => { labelScene.remove(s); s.material.map.dispose(); s.material.dispose(); });
   axisLabels = [];
   SETS[state.set].axes.forEach((ax, i) => {
     [[ax.lo, -1], [ax.hi, 1]].forEach(([t, sign]) => {
       if (!t) return;
       const s = textSprite(t, THEME.axis[i]);
       s.position.setComponent(i, sign * (R + 10));
-      scene.add(s); axisLabels.push(s);
+      labelScene.add(s); axisLabels.push(s);
     });
   });
 }
@@ -243,20 +256,17 @@ let items = [], byId = {}, sorted = [];
 const sortKey = (b, i) => (b.read_at || b.added_at || "9999") + String(b.order ?? i).padStart(6, "0");
 
 function buildItems() {
-  items.forEach(it => {
-    scene.remove(it.sprite); scene.remove(it.drop);
-    if (it.sprite.material.map) it.sprite.material.map.dispose();
-    it.sprite.material.dispose(); it.drop.geometry.dispose(); it.drop.material.dispose();
-  });
+  items.forEach(it => { it.el.remove(); scene.remove(it.drop); it.drop.geometry.dispose(); it.drop.material.dispose(); });
   items = BOOKS.map((b, i) => {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
     const h = b.rating >= 4 ? 13 : 10.5;
-    sprite.userData.book = b;
-    scene.add(sprite);
+    const el = document.createElement("canvas");
+    el.className = "book"; el.dataset.id = b.id;
+    shelf.appendChild(el);
     const drop = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
       new THREE.LineBasicMaterial({ transparent: true }));
     scene.add(drop);
-    const item = { b, img: null, gen: makeCover(b), sprite, drop, size: [h * .7, h], target: new THREE.Vector3(), key: sortKey(b, i) };
+    const item = { b, img: null, gen: makeCover(b), el, pos: new THREE.Vector3(), drop, size: [h * .7, h], base: 1,
+      target: new THREE.Vector3(), key: sortKey(b, i) };
     loadCover(item);
     return item;
   });
@@ -270,8 +280,6 @@ function loadCover(item) {
   const src = item.b.cover;
   if (!src || item.img && item.img.dataset.src === src) return paint(item);
   const img = new Image();
-  img.crossOrigin = "anonymous";
-  img.referrerPolicy = "no-referrer";
   img.dataset.src = src;
   img.onload = () => {
     if (img.naturalWidth < 20) return;  // 「画像なし」の 1px 画像は使わない
@@ -282,7 +290,6 @@ function loadCover(item) {
   img.src = src;
   paint(item);
 }
-// 立体には CORS の通る画像しか使えないが、HTML の <img> ならブクログの表紙をそのまま出せる
 const coverSrc = it => it.img ? it.img.src : (it.b.cover || it.gen.toDataURL());
 // 表紙の画像が読めなかったら、描いた表紙に差し替える
 const coverFallback = (el, it) => el.querySelectorAll("img").forEach(img => img.onerror = () => { img.onerror = null; img.src = it.gen.toDataURL(); });
@@ -291,20 +298,20 @@ const palette = () => ({ rating: THEME.ratings, genre: THEME.genres, year: yearC
 const colorKey = b => state.color === "rating" ? b.rating : state.color === "year" ? b.read_at.slice(0, 4)
   : state.color === "author" ? (authorColors[b.author] ? b.author : b.rating === 5 ? "ほかの★5" : null) : b.genre;
 const frameColor = b => state.color === "rating" ? THEME.ratings[b.rating] : palette()[colorKey(b)];
+// 選んだ本は大きく映るので、細かく描き直す
 function paint(item) {
   const src = item.img || item.gen;
   const w0 = src.naturalWidth || src.width, h0 = src.naturalHeight || src.height;
-  const W = 200, H = Math.round(W * h0 / w0);
-  const ctx = document.createElement("canvas").getContext("2d");
-  try {
-    drawBook(ctx, src, W, H, frameColor(item.b), depthOf(item.b), state.color === "author");
-  } catch (e) { item.img = null; return paint(item); }
-  item.size = [item.size[1] * ctx.canvas.width / ctx.canvas.height, item.size[1]];
-  if (item.sprite.material.map) item.sprite.material.map.dispose();
-  const tex = new THREE.CanvasTexture(ctx.canvas);
-  tex.anisotropy = 4;
-  item.sprite.material.map = tex;
-  item.sprite.material.needsUpdate = true;
+  const fine = state.selected === item || state.pick === item.b.id;
+  const W = fine ? 520 : 200, H = Math.round(W * h0 / w0), k = W / 200;
+  const c = document.createElement("canvas"), ctx = c.getContext("2d");
+  drawBook(ctx, src, W, H, frameColor(item.b), Math.round(depthOf(item.b) * k), state.color === "author", k);
+  item.size = [item.size[1] * c.width / c.height, item.size[1]];
+  item.el.width = c.width; item.el.height = c.height;
+  item.el.getContext("2d").drawImage(c, 0, 0);
+  // 表示の大きさは毎フレーム transform の拡大率で決める。基準は高さ 100px
+  item.base = 100;
+  item.el.style.width = (100 * c.width / c.height) + "px"; item.el.style.height = "100px";
 }
 const inScope = b => state.scope === "all" || b.read_at.startsWith(state.scope);
 const scoped = () => sorted.filter(it => inScope(it.b));
@@ -321,10 +328,11 @@ function applyVisibility() {
   const front = state.pick || (state.selected && state.selected.b.id);
   axisLabels.forEach(s => s.visible = !front);
   items.forEach(it => {
-    it.sprite.material.depthTest = it.b.id !== front;
-    it.sprite.renderOrder = it.b.id === front ? 20 : 0;
+    it.front = it.b.id === front;
     const on = visible(it.b);
-    it.sprite.material.opacity = on ? 1 : (front || state.highlight ? .2 : .12);
+    it.on = on;
+    it.el.style.opacity = on ? 1 : (front || state.highlight ? .2 : .12);
+    it.el.classList.toggle("off", !on && !front);
     it.drop.material.color.setHex(dropColor);
     it.drop.material.opacity = on ? dropOpacity : .04;
   });
@@ -367,7 +375,7 @@ function placeItems(instant) {
   items.forEach(it => {
     const v = set.axes.map((ax, k) => toPos(ax.get(it.b)) + (ax.time ? 0 : jitter(it.b.id, k)));
     it.target.set(v[0], v[1], v[2]);
-    if (instant) it.sprite.position.copy(it.target);
+    if (instant) it.pos.copy(it.target);
   });
 }
 function applySet(i, instant) {
@@ -435,14 +443,19 @@ function showDetail(item) {
 }
 function selectBook(item) {
   if (!state.selected) state.savedCam = camera.position.clone();
+  const prev = state.selected;
   state.selected = item;
+  if (prev && prev !== item) paint(prev);
+  paint(item);
   zoomTo(item);
   showDetail(item);
   applyVisibility();
 }
 function clearSelection() {
   if (!state.selected) return;
+  const prev = state.selected;
   state.selected = null;
+  paint(prev);
   document.getElementById("detail").style.display = "none";
   document.body.classList.remove("detail-open");
   if (state.savedCam) moveCamera(state.savedCam.toArray());
@@ -705,17 +718,18 @@ addEventListener("keydown", e => {
 
 // ---- カーソルとクリック ----
 const tip = document.getElementById("tip");
-const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+// 本は HTML の要素なので、指した要素から本を引く
+// ドラッグ用にポインタが捕まえられていても当たるよう、座標から要素を引く
 function hitAt(e) {
-  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  ray.setFromCamera(mouse, camera);
-  const hit = ray.intersectObjects(items.filter(it => (state.selected || visible(it.b)) && it.sprite.visible).map(it => it.sprite))[0];
-  return hit && hit.object.userData.book;
+  const at = document.elementFromPoint(e.clientX, e.clientY);
+  const el = at && at.closest(".book");
+  const it = el && byId[el.dataset.id];
+  return it && (state.selected || it.on) ? it.b : null;
 }
-renderer.domElement.addEventListener("pointermove", e => {
+shelf.addEventListener("pointermove", e => {
   if (e.pointerType === "touch") return;
   const b = hitAt(e);
-  renderer.domElement.style.cursor = b ? "pointer" : "";
+  shelf.style.cursor = b ? "pointer" : "";
   if (!b || (state.selected && state.selected.b === b)) { tip.style.display = "none"; return; }
   tip.innerHTML = `<b>${esc(b.title)}</b><br>${esc(b.author)}<br>
     <span class="meta">${stars(b.rating)} ／ ${esc(b.genre)} ／ ${b.read_at ? esc(b.read_at) + " 読了 ／ " : ""}${b.pages || "?"}ページ</span>
@@ -724,9 +738,10 @@ renderer.domElement.addEventListener("pointermove", e => {
   tip.style.left = Math.min(e.clientX + 16, innerWidth - 300) + "px";
   tip.style.top = Math.min(e.clientY + 16, innerHeight - 180) + "px";
 });
+shelf.addEventListener("pointerleave", () => { tip.style.display = "none"; });
 let downAt = null;
-renderer.domElement.addEventListener("pointerdown", e => { downAt = [e.clientX, e.clientY]; });
-renderer.domElement.addEventListener("pointerup", e => {
+shelf.addEventListener("pointerdown", e => { downAt = [e.clientX, e.clientY]; });
+shelf.addEventListener("pointerup", e => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
   const b = hitAt(e);
   tip.style.display = "none";
@@ -734,10 +749,26 @@ renderer.domElement.addEventListener("pointerup", e => {
 });
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight; shiftView(); camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(innerWidth, innerHeight); topRenderer.setSize(innerWidth, innerHeight);
 });
 
 // ---- 毎フレーム ----
+// 本の位置を画面に写して、HTML のキャンバスを動かす。カメラに正対する板（ビルボード）なので、拡大と移動だけで済む
+const camUp = new THREE.Vector3(), pC = new THREE.Vector3(), pT = new THREE.Vector3();
+function placeBooks() {
+  camUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+  items.forEach(it => {
+    pC.copy(it.pos).project(camera);
+    if (it.k <= 0 || pC.z > 1 || pC.z < -1) { it.el.style.display = "none"; return; }
+    pT.copy(it.pos).addScaledVector(camUp, it.size[1] * it.k / 2).project(camera);
+    const h = Math.abs(pT.y - pC.y) * innerHeight, sc = h / it.base;
+    const x = (pC.x + 1) / 2 * innerWidth, y = (1 - pC.y) / 2 * innerHeight;
+    const w = it.base * it.el.width / it.el.height;
+    it.el.style.display = "block";
+    it.el.style.transform = `translate(${(x - w * sc / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px) scale(${sc.toFixed(4)})`;
+    it.el.style.zIndex = it.front ? 100000 : Math.round((1 - pC.z) * 40000);
+  });
+}
 const easeBack = t => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
 function tick(now) {
   const lapse = state.lapseStart === null ? null : now - state.lapseStart;
@@ -748,34 +779,37 @@ function tick(now) {
     let k = inScope(it.b) ? 1 : 0;
     if (k && state.lapseStart !== null) k = Math.max(0, Math.min(1, (lapse - it.order * lapseMs) / 300));
     if (state.lapseStart !== null && k > 0) k = easeBack(k);
-    if (it.sprite.renderOrder === 20) k *= 1.4;
-    it.sprite.visible = it.drop.visible = k > 0;
-    it.sprite.scale.set(it.size[0] * k, it.size[1] * k, 1);
-    it.sprite.position.lerp(it.target, .08);
+    if (it.front) k *= 1.4;
+    it.k = k;
+    it.drop.visible = k > 0;
+    it.pos.lerp(it.target, .08);
     const p = it.drop.geometry.attributes.position;
-    p.setXYZ(0, it.sprite.position.x, it.sprite.position.y, it.sprite.position.z);
-    p.setXYZ(1, it.sprite.position.x, -R, it.sprite.position.z);
+    p.setXYZ(0, it.pos.x, it.pos.y, it.pos.z);
+    p.setXYZ(1, it.pos.x, -R, it.pos.z);
     p.needsUpdate = true;
   });
   if (state.lapseStart !== null) shown = Math.max(0, Math.min(inS.length, Math.ceil(lapse / lapseMs)));
   if (trailLine) {
     const p = trailLine.geometry.attributes.position;
-    inS.forEach((it, i) => { if (i < p.count) p.setXYZ(i, it.sprite.position.x, it.sprite.position.y, it.sprite.position.z); });
+    inS.forEach((it, i) => { if (i < p.count) p.setXYZ(i, it.pos.x, it.pos.y, it.pos.z); });
     p.needsUpdate = true;
     trailLine.geometry.setDrawRange(0, shown);
   }
   if (authorLines) {
     const p = authorLines.geometry.attributes.position;
     authorPairs.forEach(([a, b], i) => {
-      p.setXYZ(2 * i, a.sprite.position.x, a.sprite.position.y, a.sprite.position.z);
-      p.setXYZ(2 * i + 1, b.sprite.position.x, b.sprite.position.y, b.sprite.position.z);
+      p.setXYZ(2 * i, a.pos.x, a.pos.y, a.pos.z);
+      p.setXYZ(2 * i + 1, b.pos.x, b.pos.y, b.pos.z);
     });
     p.needsUpdate = true;
   }
   if (camTarget) { camera.position.lerp(camTarget, .1); if (camera.position.distanceTo(camTarget) < .5) camTarget = null; }
   if (lookTarget) { controls.target.lerp(lookTarget, .1); if (controls.target.distanceTo(lookTarget) < .2) lookTarget = null; }
   controls.update();
+  camera.updateMatrixWorld();
+  placeBooks();
   renderer.render(scene, camera);
+  topRenderer.render(labelScene, camera);
   requestAnimationFrame(tick);
 }
 
@@ -933,7 +967,7 @@ applyScope("all");
   if (!ok) ok = load();
   if (!ok && params.get("from") !== "booklog") openImporter();
   if (params.get("scope") && (params.get("scope") === "all" || YEARS.includes(params.get("scope")))) applyScope(params.get("scope"));
-  items.forEach(it => it.sprite.position.copy(it.target));
+  items.forEach(it => it.pos.copy(it.target));
   const startView = VIEWS.find(([n]) => n === params.get("view"));
   if (startView) camera.position.set(...startView[1]);
   if (params.get("step") && BOOKS.length) showStep(+params.get("step") - 1);
