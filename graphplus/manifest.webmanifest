@@ -1,0 +1,19 @@
+{
+  "name": "Graph+ 関数電卓",
+  "short_name": "Graph+",
+  "description": "分数・√ を教科書の形で入力できる関数電卓。グラフ・数表・方程式つき。",
+  "lang": "ja",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ebebec",
+  "theme_color": "#ebebec",
+  "categories": ["education", "utilities", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
