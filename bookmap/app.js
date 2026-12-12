@@ -755,12 +755,14 @@ addEventListener("resize", () => {
 // ---- 毎フレーム ----
 // 本の位置を画面に写して、HTML のキャンバスを動かす。カメラに正対する板（ビルボード）なので、拡大と移動だけで済む
 const camUp = new THREE.Vector3(), pC = new THREE.Vector3(), pT = new THREE.Vector3();
+// スマホでは立方体ごと縮めて収めるので本が小さくなる。幅が狭いほど本を大きめに描く
+const bookScale = () => innerWidth <= 700 ? 1.6 : innerWidth <= 1000 ? 1.25 : 1;
 function placeBooks() {
   camUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
   items.forEach(it => {
     pC.copy(it.pos).project(camera);
     if (it.k <= 0 || pC.z > 1 || pC.z < -1) { it.el.style.display = "none"; return; }
-    pT.copy(it.pos).addScaledVector(camUp, it.size[1] * it.k / 2).project(camera);
+    pT.copy(it.pos).addScaledVector(camUp, it.size[1] * it.k * bookScale() / 2).project(camera);
     const h = Math.abs(pT.y - pC.y) * innerHeight, sc = h / it.base;
     const x = (pC.x + 1) / 2 * innerWidth, y = (1 - pC.y) / 2 * innerHeight;
     const w = it.base * it.el.width / it.el.height;

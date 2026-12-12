@@ -8,7 +8,7 @@
  *   - ブクログの API・表紙・書誌 API など外部への通信には介入しない（いつも最新の本棚を読む）。
  */
 
-var VERSION = "v1";
+var VERSION = "v2";
 var CACHE = "bookmap-shell-" + VERSION;
 
 var SHELL = [
