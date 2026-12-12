@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#a3b0bd">
+<meta name="description" content="ブクログの本棚を、好みの座標の立方体に並べて眺める読書地図。">
+<!-- ホーム画面に置いて Web アプリとして開くための設定 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="BOOK MAP">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>BOOK MAP — ブクログの読書地図</title>
 <style>
   /* ---- 配置 ---- */
@@ -238,5 +247,11 @@
 <script src="booklog.js"></script>
 <script src="sample.js"></script>
 <script src="app.js"></script>
+<script>
+  // 電波が無くても前回の地図を開けるように（/bookmap/ の中だけ）
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  }
+</script>
 </body>
 </html>

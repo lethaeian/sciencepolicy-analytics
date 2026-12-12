@@ -1,0 +1,19 @@
+{
+  "name": "BOOK MAP — ブクログの読書地図",
+  "short_name": "BOOK MAP",
+  "description": "ブクログの本棚を、好みの座標の立方体に並べて眺める読書地図。",
+  "lang": "ja",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./#booklog=kotabooksid",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#a3b0bd",
+  "theme_color": "#a3b0bd",
+  "categories": ["books", "lifestyle", "education"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
