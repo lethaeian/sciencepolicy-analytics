@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#a3b0bd">
+<meta name="description" content="ブクログの本棚を、好みの座標の立方体に並べて眺める読書地図。">
+<!-- ホーム画面に置いて Web アプリとして開くための設定 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="BOOK MAP">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>BOOK MAP — ブクログの読書地図</title>
+<style>
+  /* ---- 配置 ---- */
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  .deco { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  canvas.stage { position: fixed; inset: 0; z-index: 1; }
+  canvas.stage.top { pointer-events: none; }
+  /* 本は立体の上に重ねた HTML のキャンバス。位置と大きさは毎フレーム transform で決める */
+  #books { position: fixed; inset: 0; z-index: 1; overflow: hidden; touch-action: none; }
+  .book { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: none; will-change: transform; }
+  .book.off { pointer-events: none; }
+  #panel, #legend, #tip, #hint, #caption, #detail, #importer, #toast { z-index: 2; }
+  #panel { position: fixed; top: 18px; left: 18px; width: 340px; max-height: calc(100dvh - 36px); overflow-y: auto; box-sizing: border-box; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 7px 0; }
+  button { cursor: pointer; font-family: inherit; }
+  #desc { font-size: 12.5px; line-height: 1.6; margin-top: 12px; }
+  #desc .axis { display: flex; gap: 8px; align-items: baseline; margin-bottom: 3px; }
+  #desc .dot { width: 6px; height: 14px; border-radius: 2px; flex: none; transform: translateY(2px); }
+  #desc .note { font-size: 11.5px; }
+  #desc .insight { position: relative; }
+  #legend { position: fixed; right: 18px; bottom: 18px; padding: 10px 14px; font-size: 12px; max-height: 50dvh; overflow-y: auto; }
+  #legend .head { font-size: 11px; margin-bottom: 4px; line-height: 1.5; }
+  #legend .item { display: flex; align-items: center; gap: 8px; padding: 3px 8px; cursor: pointer; border-radius: 999px; }
+  #legend .item.dim { opacity: .3; }
+  #legend .sw { width: 8px; height: 16px; border-radius: 2px; border: 1.5px solid var(--ink); flex: none; }
+  #tip { position: fixed; pointer-events: none; display: none; max-width: 290px; padding: 10px 13px; font-size: 12px; line-height: 1.55; }
+  #tip b { font-size: 14px; }
+  .bar { display: grid; grid-template-columns: 96px 1fr 22px; align-items: center; gap: 6px; font-size: 11.5px; }
+  .bar span:nth-child(2) { height: 9px; overflow: hidden; border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  #hint { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 11px; padding: 4px 14px; white-space: nowrap; }
+  #detail { position: fixed; right: 18px; top: 18px; width: 330px; max-height: calc(100dvh - 36px); overflow-y: auto; box-sizing: border-box;
+    padding: 18px 20px; display: none; font-size: 12.5px; line-height: 1.6; }
+  #detail .close, #importer .close { position: absolute; top: 10px; right: 12px; border: none; background: none; font-size: 22px; padding: 0 4px; }
+  #detail .top { display: flex; gap: 14px; margin-bottom: 10px; }
+  #detail img { width: 108px; flex: none; align-self: flex-start; }
+  #detail h3 { font-size: 16px; line-height: 1.4; margin: 0 0 4px; padding-right: 18px; }
+  #detail .review { font-size: 12px; margin: 8px 0; padding: 8px 10px; border-radius: 12px; background: var(--soft); max-height: 120px; overflow-y: auto; white-space: pre-wrap; }
+  #detail details { margin-top: 12px; }
+  #detail summary { cursor: pointer; font-weight: 700; font-size: 12px; }
+  #detail .slider { display: grid; grid-template-columns: 64px 1fr 64px; gap: 6px; align-items: center; font-size: 10.5px; margin: 4px 0; }
+  #detail .slider span:last-child { text-align: right; }
+  #detail input[type=range] { width: 100%; accent-color: var(--navy); }
+  #detail .fields { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 12px; margin-top: 8px; }
+  #detail select, #detail input[type=number] { font: inherit; padding: 2px 6px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; }
+  #detail .links { margin-top: 10px; font-size: 12px; }
+  #caption { position: fixed; left: 28px; top: 50%; transform: translateY(-50%); width: 400px; max-height: calc(100dvh - 40px); overflow-y: auto; box-sizing: border-box; padding: 28px 30px 20px; display: none; }
+  body.presenting #caption { display: block; }
+  body.presenting #panel, body.presenting #hint { display: none; }
+  #caption .kick { font-size: 11px; letter-spacing: .25em; }
+  #caption h2 { font-size: 26px; line-height: 1.35; margin: 8px 0 12px; }
+  #caption.cover h2 { font-size: 34px; }
+  #caption .body { font-size: 15px; line-height: 1.8; }
+  #caption .body ol, #caption .body ul { margin: 6px 0; padding-left: 1.4em; }
+  #caption .body .soft { font-size: 13px; opacity: .75; }
+  #caption .corners { list-style: none; padding: 0 !important; margin: 10px 0 12px; }
+  #caption .corners li { margin-bottom: 8px; line-height: 1.7; }
+  #caption .chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+  #caption .pick { display: flex; gap: 14px; align-items: flex-start; }
+  #caption .pick img { width: 120px; flex: none; }
+  #caption .who { font-size: 13px; margin: -6px 0 10px; }
+  #caption .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+  #caption .nav button { padding: 7px 14px; font-size: 13px; }
+  #caption .nav button:disabled { opacity: .35; cursor: default; }
+  #caption .page { margin-left: auto; font-size: 11px; opacity: .6; }
+  .months { display: flex; gap: 4px; align-items: flex-end; height: 150px; margin-top: 12px; }
+  .mcol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .stack { width: 100%; display: flex; flex-direction: column-reverse; border-radius: 999px 999px 4px 4px; overflow: hidden; }
+  .seg { height: 10px; }
+  .mcol span { font-size: 10px; margin-top: 3px; }
+  .years .mcol { flex: 1.4; } .ycount { font-size: 11px; margin-bottom: 2px; }
+  .qr { display: flex; gap: 14px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1.5px dashed var(--line); }
+  .qr svg { width: 130px; height: 130px; flex: none; }
+  .qr .qr-text { font-size: 13px; line-height: 1.6; }
+  .qr .qr-url { font-size: 11px; font-weight: 700; word-break: break-all; }
+  .menu-toggle, .touch-hint { display: none; }
+
+  /* ---- 取り込み ---- */
+  #importer { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(30, 40, 51, .35); }
+  #importer.open { display: flex; }
+  #importer .card { position: relative; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; padding: 26px 28px 22px; font-size: 13px; line-height: 1.7; }
+  #importer h2 { font-size: 20px; margin: 0 0 4px; }
+  #importer h4 { margin: 18px 0 4px; font-size: 13px; }
+  #importer ol { padding-left: 1.3em; margin: 4px 0; }
+  #importer .drop { display: block; cursor: pointer; border: 2px dashed var(--line); border-radius: 18px; padding: 18px; text-align: center; margin: 8px 0; background: var(--soft); }
+  #importer .drop.over { border-color: var(--accent); }
+  #importer .bm { display: inline-block; padding: 8px 16px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; text-decoration: none; cursor: grab; }
+  #importer input[type=text] { font: inherit; padding: 5px 10px; border: 1.5px solid var(--ink); border-radius: 999px; width: 180px; }
+  #importer .small { font-size: 11.5px; color: var(--sub); }
+  #importer code { font-size: 11px; word-break: break-all; background: var(--soft); padding: 1px 5px; border-radius: 6px; }
+  #importer .status { margin-top: 10px; font-weight: 700; color: var(--navy); min-height: 1.5em; }
+  #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); padding: 8px 18px; font-size: 12.5px; display: none; }
+
+  /* ---- 青みがかったグレー（地は灰青、札は白、線は濃紺の墨、差し色に朱をひと粒） ---- */
+  body {
+    --bg: #a3b0bd; --bg2: #b7c2cd; --ink: #1e2833; --sub: #5f6e7d; --soft: #eef2f6; --line: #9aa8b6;
+    --accent: #e4572e; --navy: #24476b; --mustard: #e0a526;
+    --goth: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+    color: var(--ink); font-family: var(--goth); font-weight: 500; background: var(--bg);
+  }
+  .card { background: #fff; border-radius: 26px; }
+  #panel { padding: 22px 24px; }
+  .logo { font-weight: 300; font-size: 13px; letter-spacing: .55em; }
+  h1 { font-weight: 900; font-size: 23px; letter-spacing: .05em; margin: 10px 0 2px; }
+  h1 .num { color: var(--accent); font-size: 34px; }
+  .sub, #desc .note, #legend .head, .meta, .who { color: var(--sub); }
+  .sub { font-size: 11px; letter-spacing: .1em; margin-bottom: 4px; }
+  .label { font-size: 11px; font-weight: 900; letter-spacing: .2em; margin-top: 14px; }
+  .label::before { content: ""; display: inline-block; width: 4px; height: 11px; margin-right: 7px; vertical-align: -1px; background: var(--accent); border-radius: 2px; }
+  button { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 999px; padding: 5px 13px; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+  button:hover { background: var(--soft); }
+  button.on { background: var(--ink); color: #fff; }
+  #desc .insight { padding: 16px 14px 10px; background: var(--soft); border-radius: 16px; margin-top: 18px; }
+  #desc .insight::before { content: "ポイント"; position: absolute; top: -10px; left: 14px; padding: 1px 10px; font-size: 11px; font-weight: 900; letter-spacing: .15em; color: #fff; background: var(--accent); border-radius: 999px; }
+  #legend { font-weight: 700; }
+  #legend .item:hover { background: var(--soft); }
+  #tip { border: 2px solid var(--ink); border-radius: 18px; }
+  #hint, #toast { color: #fff; background: var(--ink); border-radius: 999px; letter-spacing: .05em; }
+  #detail img, #caption .pick img { border: 2px solid var(--ink); }
+  #caption .kick { font-weight: 900; color: var(--accent); }
+  #caption .kick::before { content: ""; display: inline-block; width: 4px; height: 11px; margin-right: 8px; vertical-align: -1px; background: var(--accent); border-radius: 2px; }
+  #caption h2, #detail h3, #importer h2 { font-weight: 900; letter-spacing: .04em; }
+  a { color: var(--navy); }
+
+  /* ---- スマホ ---- */
+  @media (max-width: 700px) {
+    #panel { top: 10px; left: 10px; right: 10px; width: auto; padding: 12px 14px; max-height: calc(100dvh - 20px); }
+    h1 { font-size: 18px; margin: 4px 0 0; } h1 .num { font-size: 24px; }
+    #panel .sub { display: none; }
+    .menu-toggle { display: inline-block; margin-top: 8px; }
+    .touch-hint { display: block; font-size: 10.5px; margin-top: 6px; opacity: .7; }
+    #menu { display: none; }
+    #panel.open #menu { display: block; }
+    #hint { display: none; }
+    #legend { right: 10px; bottom: 10px; padding: 6px 10px; font-size: 10.5px; }
+    #legend .head { display: none; }
+    #legend .item { padding: 1px 4px; }
+    #detail, #caption { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; transform: none; max-height: 56dvh; }
+    body.detail-open #legend { display: none; }
+    #detail img { width: 80px; }
+    #caption h2 { font-size: 20px; } #caption.cover h2 { font-size: 24px; }
+    #caption .body { font-size: 13px; } #caption .pick img { width: 80px; }
+    #caption .nav { position: sticky; bottom: -20px; margin: 12px -4px -8px; padding: 8px 4px 10px; background: #fff; }
+  }
+</style>
+</head>
+<body>
+<svg class="deco" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <path d="M1120 -60 C1240 40 1180 170 1290 230 C1400 290 1500 200 1520 120 L1520 -60 Z" fill="#c4ced8"/>
+  <path d="M-80 640 C40 600 120 700 90 790 C60 880 160 930 260 980 L-80 980 Z" fill="#c4ced8"/>
+  <path d="M560 960 C600 860 720 840 800 880 C880 920 960 900 1000 960 Z" fill="#b7c2cd"/>
+  <circle cx="1340" cy="120" r="7" fill="#e4572e"/>
+</svg>
+
+<div id="panel" class="card">
+  <div class="logo">BOOK MAP</div>
+  <h1><span id="scopeLabel">読んだ</span> <span class="num count">0</span> 冊</h1>
+  <div class="sub" id="source">ブクログの記録から</div>
+  <button id="menuToggle" class="menu-toggle">メニュー ▾</button>
+  <div class="touch-hint">指でなぞって回転 ／ 2本指で拡大 ／ 本をタップで詳細</div>
+  <div id="menu">
+    <div class="label">期間</div>
+    <div class="row" id="scopes"></div>
+    <div class="label">軸のセット</div>
+    <div class="row" id="sets"></div>
+    <div class="label">見る向き</div>
+    <div class="row" id="views"></div>
+    <div class="label">枠の色</div>
+    <div class="row" id="colors"></div>
+    <div class="row">
+      <button id="ratedOnly">★をつけた本だけ</button>
+      <button id="authors">同じ作家をつなぐ</button>
+      <button id="lapse">読んだ順に再生</button>
+      <button id="spin">自動で回す</button>
+    </div>
+    <div class="row"><button id="present">▶ 発表モード（→ で次へ）</button></div>
+    <div id="desc"></div>
+    <div class="label">データ</div>
+    <div class="row">
+      <button id="openImporter">ブクログから取り込む</button>
+      <button id="exportJson">書き出す</button>
+    </div>
+  </div>
+</div>
+<div id="legend" class="card"></div>
+<div id="tip" class="card"></div>
+<div id="detail" class="card"></div>
+<div id="caption" class="card"></div>
+<div id="toast"></div>
+<div id="hint">ドラッグで回転 ／ ホイールで拡大 ／ 本をクリックでアップ ／ キー 1〜5 で軸、Space で自動回転、P で発表</div>
+
+<div id="importer">
+  <div class="card">
+    <button class="close" title="閉じる（Esc）">×</button>
+    <h2>ブクログから取り込む</h2>
+    <div class="small">データはこの端末のブラウザの中にだけ保存されます。どこにも送りません（表紙を探すときに ISBN だけを書誌 API に問い合わせます）。</div>
+
+    <h4>1. ブクログの CSV を読み込む（いちばん詳しい）</h4>
+    <ol>
+      <li>ブクログにログインして <a href="https://booklog.jp/export" target="_blank" rel="noopener">エクスポートのページ</a> を開く</li>
+      <li>CSV を書き出す</li>
+      <li>そのファイルをここに落とす（評価・読了日・タグ・レビューまで入ります）</li>
+    </ol>
+    <label class="drop" id="drop">ここに CSV（または書き出した JSON）をドラッグ<br>または <u>ファイルを選ぶ</u>
+      <input type="file" id="file" accept=".csv,.txt,.json,text/csv,application/json" hidden></label>
+
+    <h4>2. ブクログの画面からワンタップで開く</h4>
+    <div>下のボタンをブックマークバーにドラッグして登録。ブクログの本棚を開いた状態でそれを押すと、画面に出ている本を持ってこのページが開きます（ページを替えて押すと足していけます）。</div>
+    <div class="row" style="align-items:center">
+      <a class="bm" id="bookmarklet" href="#" title="ブックマークバーへドラッグ">📚 BOOK MAP へ</a>
+      <button id="copyBm">コードをコピー</button>
+    </div>
+    <div class="small">スマホでは、適当なページをブックマークしてから URL 欄をコピーしたコードに書き換えます。本棚の画面からは評価・読了日は取れないので、地図の時間の軸は並び順で代わりにします。</div>
+
+    <h4>3. 公開本棚の ID から開く（試験的）</h4>
+    <div class="row" style="align-items:center">
+      <span>booklog.jp/users/</span><input type="text" id="userId" placeholder="ブクログID"><button id="loadUser">読み込む</button>
+    </div>
+    <div class="small">公開本棚のブログパーツ用 API を使います。読み込めたら、下のリンクをブクログのプロフィールの「Webサイト」欄に貼ると、ブクログからこの地図へ直接来られます。</div>
+    <div class="small" id="profileLink"></div>
+
+    <h4>まずは見てみる</h4>
+    <div class="row"><button id="loadSample">サンプルの本棚で試す</button><button id="clearData">保存したデータを消す</button></div>
+    <div class="status" id="importStatus"></div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="booklog.js"></script>
+<script src="sample.js"></script>
+<script src="app.js"></script>
+<script>
+  // 電波が無くても前回の地図を開けるように（/bookmap/ の中だけ）
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  }
+</script>
+</body>
+</html>
