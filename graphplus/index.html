@@ -23,6 +23,7 @@
   --bg:#ebebec; --surface:#fafafa; --surface-2:#f2f2f3; --line:#dcdcde; --ink:#1b1c1e; --muted:#74767b;
   --accent:#2e3034; --accent-ink:#f6f6f6; --accent-soft:#e3e3e5; --warn:#1b1c1e; --warn-soft:#e3e3e5;
   --c1:#111214; --c2:#55575c; --c3:#8a8c91; --c4:#2c2d30; --c5:#6e7075; --c6:#a3a5a9;
+  --kw:#fbfbfc; --kw-ink:#3a3c40; --kw-ring:#d5d7db; --kd:#2e2f33; --kd-ink:#ffffff; --kd-2:#c9d6ff; --kb:#2453c4; --kr:#d8352a; --leg:#2453c4;
   --key:#fdfdfd; --key-fn:#e1e1e3; --key-op:#d3d4d7; --key-shadow:0 1px 0 rgba(0,0,0,.10);
   --plot-bg:#ffffff; --grid:#e6e6e8; --axis:#1b1c1e; --plot-ink:#5d6066; --area:rgba(40,42,46,.12);
   --f-ui:'Manrope','Hiragino Sans','Noto Sans JP','Yu Gothic UI',system-ui,sans-serif;
@@ -32,12 +33,14 @@
   --bg:#121213; --surface:#1b1b1d; --surface-2:#222225; --line:#2f2f32; --ink:#ececee; --muted:#909297;
   --accent:#e2e2e5; --accent-ink:#151517; --accent-soft:#2d2d30; --warn:#ececee; --warn-soft:#2d2d30;
   --c1:#f2f2f4; --c2:#b7b8bc; --c3:#86888d; --c4:#d8d9dc; --c5:#9fa1a6; --c6:#6c6e73;
+  --kw:#e6e7ea; --kw-ink:#2a2b2f; --kw-ring:#55575c; --kd:#3b3c41; --kd-ink:#ffffff; --kd-2:#c9d6ff; --kb:#3a66d6; --kr:#e0473b; --leg:#8eaaff;
   --key:#29292c; --key-fn:#202023; --key-op:#36363a; --key-shadow:0 1px 0 rgba(0,0,0,.5);
   --plot-bg:#161618; --grid:#27272a; --axis:#d6d6d9; --plot-ink:#9a9ca1; --area:rgba(230,230,235,.13); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#121213; --surface:#1b1b1d; --surface-2:#222225; --line:#2f2f32; --ink:#ececee; --muted:#909297;
   --accent:#e2e2e5; --accent-ink:#151517; --accent-soft:#2d2d30; --warn:#ececee; --warn-soft:#2d2d30;
   --c1:#f2f2f4; --c2:#b7b8bc; --c3:#86888d; --c4:#d8d9dc; --c5:#9fa1a6; --c6:#6c6e73;
+  --kw:#e6e7ea; --kw-ink:#2a2b2f; --kw-ring:#55575c; --kd:#3b3c41; --kd-ink:#ffffff; --kd-2:#c9d6ff; --kb:#3a66d6; --kr:#e0473b; --leg:#8eaaff;
   --key:#29292c; --key-fn:#202023; --key-op:#36363a; --key-shadow:0 1px 0 rgba(0,0,0,.5);
   --plot-bg:#161618; --grid:#27272a; --axis:#d6d6d9; --plot-ink:#9a9ca1; --area:rgba(230,230,235,.13); color-scheme:dark}
 html,body{height:100%;margin:0;overscroll-behavior:none}
@@ -180,34 +183,36 @@ tr:hover td{background:var(--accent-soft)}
 .rrow small{font:600 12px var(--f-ui);color:var(--muted);margin-left:auto}
 .res .msg{color:var(--warn);font-weight:600;padding:8px 0}
 
-/* keypad */
-.keys{grid-area:keys;display:grid;gap:8px;user-select:none;-webkit-user-select:none}
-.krow{display:grid;gap:6px}
-.krow.f{grid-template-columns:repeat(6,1fr)}
-.krow.n{grid-template-columns:repeat(5,1fr);gap:8px}
-.key{position:relative;border-radius:13px;display:grid;place-items:center;background:var(--key);box-shadow:var(--key-shadow);touch-action:manipulation;transition:transform .05s,background .1s;min-width:0}
-.key:active,.key.pressed{transform:scale(.95)}
-.krow.f .key{height:clamp(36px,5.2vh,44px);background:var(--key-fn);font:500 15px/1 var(--f-math)}
-.krow.f .key.ui{font:600 14px/1 var(--f-ui)}
-.krow.n .key{height:clamp(46px,7.4vh,62px);font:500 24px/1 var(--f-ui)}
-.key.op{background:var(--key-op);color:var(--ink);font-size:26px}
-.key.ac{background:var(--key-op);color:var(--ink);font-size:19px;font-weight:800;letter-spacing:.02em}
-.key.eq{background:var(--accent);color:var(--accent-ink);font-size:28px}
-.key.sm{font-size:17px}
-.key.tog[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.key .l2{position:absolute;top:2px;right:5px;font:600 9px/1 var(--f-ui);color:var(--muted);opacity:.9;white-space:nowrap}
-.key .l2 .m{font-family:var(--f-math);font-size:10.5px}
-.keys.second .key.has2{color:var(--ink);background:var(--key-op)}
+/* keypad: true circles, coloured like the hardware (white top row, charcoal keys, blue 2nd, red f(x), blue legends above) */
+.keys{grid-area:keys;display:grid;gap:4px;user-select:none;-webkit-user-select:none;--df:clamp(34px,5.4vh,48px);--dn:clamp(44px,7.4vh,64px)}
+.krow{display:grid;justify-items:center;align-items:end;gap:4px}
+.krow.f{grid-template-columns:repeat(6,minmax(0,1fr));padding-top:13px}
+.krow.n{grid-template-columns:repeat(5,minmax(0,1fr));padding-top:8px}
+.key{position:relative;border-radius:50%;aspect-ratio:1/1;display:grid;place-items:center;background:var(--kd);color:var(--kd-ink);box-shadow:0 2px 3px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 3px rgba(0,0,0,.25);touch-action:manipulation;transition:transform .05s,filter .1s;min-width:0}
+.key:active,.key.pressed{transform:scale(.93);filter:brightness(.88)}
+.krow.f .key{width:min(var(--df),100%);font:500 15px/1 var(--f-math)}
+.krow.f .key.ui{font:600 13px/1 var(--f-ui)}
+.krow.n .key{width:min(var(--dn),100%);font:500 23px/1 var(--f-ui)}
+.krow.top .key{background:var(--kw);color:var(--kw-ink);box-shadow:0 0 0 3px var(--kw-ring),0 2px 4px 2px rgba(0,0,0,.08)}
+.key.blue,.krow.top .key.blue{background:var(--kb);color:#fff;box-shadow:0 2px 3px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.22)}
+.key.red{background:var(--kr);color:#fff;box-shadow:0 2px 3px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.22)}
+.key.op{font-size:25px}
+.key.ac{font-size:17px;font-weight:700;letter-spacing:.02em}
+.key.eq{font-size:25px}
+.key.sm{font-size:15px}
+.key.tog[aria-pressed="true"]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--kb)}
+.key .l2{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:2px;font:600 10px/1 var(--f-ui);color:var(--leg);white-space:nowrap;pointer-events:none}
+.key .l2 .m{font-family:var(--f-math);font-size:11px}
 .keys.second .key.has2 .l1{display:none}
-.keys.second .key.has2 .l2{position:static;font-size:inherit;font-weight:inherit;opacity:1;color:inherit}
+.keys.second .key.has2 .l2{position:static;transform:none;margin:0;font-size:inherit;font-weight:inherit;color:var(--kd-2)}
+.keys.second .krow.top .key.has2 .l2,.keys.second .key.red .l2,.keys.second .key.blue .l2{color:inherit}
 .keys.second .key.has2 .l2 .m{font-size:inherit}
-.keys.second .key.no2{opacity:.45}
-.keys.second .key.eq{background:var(--accent);color:var(--accent-ink)}
-.krow.f .key svg{width:17px;height:17px}
+.keys.second .key.no2{opacity:.4}
+.krow.f .key svg{width:16px;height:16px}
 .key svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .key sup{font-size:.6em;vertical-align:.6em;line-height:0}
 .key sub{font-size:.6em;line-height:0}
-@media (max-height:640px){.krow.f .key{height:34px}.krow.n .key{height:44px}}
+@media (max-height:640px){.keys{--df:32px;--dn:42px}}
 
 /* sheet */
 .scrim{position:fixed;inset:0;background:rgba(10,12,18,.42);z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -450,11 +455,11 @@ const ICON={
   reset:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></svg>',
 };
 const FK=[
-  [{a:'second',l:'2nd',c:'tog ui'},{a:'lp',l:'('},{a:'rp',l:')',a2:'comma',l2:','},{a:'x',l:'<i>x</i>',a2:'store',l2:'→'},{a:'left',l:ICON.left,c:'ui'},{a:'right',l:ICON.right,c:'ui'}],
+  [{a:'second',l:'2nd',c:'tog ui blue'},{a:'lp',l:'('},{a:'rp',l:')',a2:'comma',l2:','},{a:'x',l:'<i>x</i>',a2:'store',l2:'→'},{a:'left',l:ICON.left,c:'ui'},{a:'right',l:ICON.right,c:'ui'}],
   [{a:'frac',l:ICON.frac,a2:'abs',l2:'|□|'},{a:'sqrt',l:'√□',a2:'nroot',l2:'ⁿ√□'},{a:'pow',l:'□<sup>□</sup>',a2:'logb',l2:'log<sub>□</sub>'},
    {a:'sq',l:'□<sup>2</sup>',a2:'inv',l2:'□<sup>−1</sup>'},{a:'log',l:'log',a2:'tenpow',l2:'10<sup>□</sup>'},{a:'ln',l:'ln',a2:'exp',l2:'e<sup>□</sup>'}],
   [{a:'sin',l:'sin',a2:'asin',l2:'sin<sup>−1</sup>'},{a:'cos',l:'cos',a2:'acos',l2:'cos<sup>−1</sup>'},{a:'tan',l:'tan',a2:'atan',l2:'tan<sup>−1</sup>'},
-   {a:'pi',l:'π',a2:'econst',l2:'<i>e</i>'},{a:'fact',l:'<i>n</i>!',a2:'deg',l2:'°'},{a:'fx',l:'f(x)',c:'ui',a2:'vars',l2:'変数'}],
+   {a:'pi',l:'π',a2:'econst',l2:'<i>e</i>'},{a:'fact',l:'<i>n</i>!',a2:'deg',l2:'°'},{a:'fx',l:'f(x)',c:'ui red',a2:'vars',l2:'変数'}],
 ];
 const MK=[
   [{a:'d7',l:'7'},{a:'d8',l:'8'},{a:'d9',l:'9'},{a:'del',l:ICON.del,c:'op'},{a:'ac',l:'AC',c:'ac'}],
@@ -767,7 +772,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&U.sheet){e.stopImme
 function buildKeys(){const host=$('#keys');let h='';
   const key=(k,row)=>{const has2=!!k.a2,cls=['key',k.c||'',has2?'has2':(k.a==='second'?'':'no2')].join(' ');
     return`<button class="${cls}" data-a="${k.a}"${k.a2?` data-a2="${k.a2}"`:''} aria-label="${ARIA[k.a]||k.a}"${k.a==='second'?' aria-pressed="false"':''}><span class="l1">${k.l}</span>${has2?`<span class="l2"><span class="m">${k.l2}</span></span>`:''}</button>`};
-  FK.forEach(r=>h+=`<div class="krow f">${r.map(k=>key(k)).join('')}</div>`);
+  FK.forEach((r,i)=>h+=`<div class="krow f${i===0?' top':''}">${r.map(k=>key(k)).join('')}</div>`);
   MK.forEach(r=>h+=`<div class="krow n">${r.map(k=>key(k)).join('')}</div>`);
   host.innerHTML=h;
   host.addEventListener('click',e=>{const b=e.target.closest('.key');if(!b)return;
