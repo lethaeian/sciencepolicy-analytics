@@ -9,17 +9,17 @@
  *   - HTML は network-first。更新版があれば取りに行き、無ければ手元の版を返す。
  */
 
-var VERSION = "v7";
+var VERSION = "v8";
 var CACHE = "graphplus-shell-" + VERSION;
 
 var SHELL = [
   "./",
   "./index.html",
-  "./manifest.webmanifest?v=6",
-  "./icon-192.png?v=6",
-  "./icon-512.png?v=6",
-  "./icon-maskable-512.png?v=6",
-  "./apple-touch-icon.png?v=6"
+  "./manifest.webmanifest?v=7",
+  "./icon-192.png?v=7",
+  "./icon-512.png?v=7",
+  "./icon-maskable-512.png?v=7",
+  "./apple-touch-icon.png?v=7"
 ];
 
 self.addEventListener("install", function(event){
