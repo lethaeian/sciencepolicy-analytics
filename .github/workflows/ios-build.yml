@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
       - name: Screenshots in the simulator
         run: |
           set -x
-          DEV=$(xcrun simctl list devices available | grep -E "^\s+iPhone 1[5-9]( |$)" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          DEV=$(xcrun simctl list devices available | grep -E "^\s+iPhone [0-9]+( |$)" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           [ -n "$DEV" ] || DEV=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           xcrun simctl boot "$DEV"
           xcrun simctl bootstatus "$DEV" -b
