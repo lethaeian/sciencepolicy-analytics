@@ -1,0 +1,310 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		669EA632C470BCF5F78BC242 /* CalcScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D22933956AB3B3159FDD978 /* CalcScreen.swift */; };
+		88A9A1A7B0F328D6279F40F2 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFFB48A449F4AC3DC68A9BCC /* ContentView.swift */; };
+		336AF9FDB176C16F6B046C76 /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F937965C24B772931F719E7D /* Engine.swift */; };
+		1848864BE1DDF2E8E4EF06D5 /* GraphScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9791B6F75DADD8636BCDD031 /* GraphScreen.swift */; };
+		636AF41FE42ADB25364F5CF7 /* Keypad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98F17CABABFD5020FE8FF40E /* Keypad.swift */; };
+		A2B5FD75903E702C1C760E94 /* MathMarkup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54613012041583B311BBA386 /* MathMarkup.swift */; };
+		DF850E3370749F53554D75B3 /* Sheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F8322ADD4F65EF86065F33 /* Sheets.swift */; };
+		7C61C00E6DDED5610E39CAE8 /* TableEqScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79BE495A43FC1BF65135390D /* TableEqScreens.swift */; };
+		B81A94374DDB71FE492D99BB /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FCF61DD776BACEE050DFC00 /* Theme.swift */; };
+		991214FE741E3C90DCE48573 /* bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = 3E92B58600796461E452B53A /* bridge.js */; };
+		803A0EC402DFDCB9ED9EB8BD /* dom-shim.js in Resources */ = {isa = PBXBuildFile; fileRef = 280D3431DFB20A75DDD07125 /* dom-shim.js */; };
+		14AF367840B643ADEB58CAFA /* web-core.js in Resources */ = {isa = PBXBuildFile; fileRef = ED0F4B62A4D00169337F90D7 /* web-core.js */; };
+		B0237D3616875AAE4DBEE4A3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D0D4344AB022A0DCEEAB2CF0 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		3D22933956AB3B3159FDD978 /* CalcScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CalcScreen.swift"; sourceTree = "<group>"; };
+		BFFB48A449F4AC3DC68A9BCC /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContentView.swift"; sourceTree = "<group>"; };
+		F937965C24B772931F719E7D /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Engine.swift"; sourceTree = "<group>"; };
+		9791B6F75DADD8636BCDD031 /* GraphScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GraphScreen.swift"; sourceTree = "<group>"; };
+		98F17CABABFD5020FE8FF40E /* Keypad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keypad.swift"; sourceTree = "<group>"; };
+		54613012041583B311BBA386 /* MathMarkup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MathMarkup.swift"; sourceTree = "<group>"; };
+		74F8322ADD4F65EF86065F33 /* Sheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sheets.swift"; sourceTree = "<group>"; };
+		79BE495A43FC1BF65135390D /* TableEqScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TableEqScreens.swift"; sourceTree = "<group>"; };
+		5FCF61DD776BACEE050DFC00 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
+		3E92B58600796461E452B53A /* bridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "bridge.js"; sourceTree = "<group>"; };
+		280D3431DFB20A75DDD07125 /* dom-shim.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "dom-shim.js"; sourceTree = "<group>"; };
+		ED0F4B62A4D00169337F90D7 /* web-core.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "web-core.js"; sourceTree = "<group>"; };
+		D0D4344AB022A0DCEEAB2CF0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		F5BF48AA40CAD7891EB709FC /* GraphPlus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GraphPlus.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		188DDD0BCF9FD45BE5533D83 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4EAE695AD1F489F78EA3E1C6 = {
+			isa = PBXGroup;
+			children = (
+				D36540CDAA07DF7F5828251E /* GraphPlus */,
+				1D5F545FBA1B7116946BB4C6 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		1D5F545FBA1B7116946BB4C6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F5BF48AA40CAD7891EB709FC /* GraphPlus.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D36540CDAA07DF7F5828251E /* GraphPlus */ = {
+			isa = PBXGroup;
+			children = (
+				3D22933956AB3B3159FDD978,
+				BFFB48A449F4AC3DC68A9BCC,
+				F937965C24B772931F719E7D,
+				9791B6F75DADD8636BCDD031,
+				98F17CABABFD5020FE8FF40E,
+				54613012041583B311BBA386,
+				74F8322ADD4F65EF86065F33,
+				79BE495A43FC1BF65135390D,
+				5FCF61DD776BACEE050DFC00,
+				D0D4344AB022A0DCEEAB2CF0,
+				4FDE07D038078294F37C5375,
+			);
+			path = GraphPlus;
+			sourceTree = "<group>";
+		};
+		4FDE07D038078294F37C5375 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				3E92B58600796461E452B53A,
+				280D3431DFB20A75DDD07125,
+				ED0F4B62A4D00169337F90D7,
+			);
+			path = "Engine";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		42AEFBAE01D2DFD981F7DA7D /* GraphPlus */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E8A3F521412FF83F015FDA8 /* Build configuration list for PBXNativeTarget "GraphPlus" */;
+			buildPhases = (
+				70AFFA3CC10687CEED98F05A /* Sources */,
+				188DDD0BCF9FD45BE5533D83 /* Frameworks */,
+				9F82B2C6D1A44F78A245A615 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GraphPlus;
+			productName = GraphPlus;
+			productReference = F5BF48AA40CAD7891EB709FC /* GraphPlus.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					42AEFBAE01D2DFD981F7DA7D = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = C6C6C4AE6490A1638F29B90E /* Build configuration list for PBXProject "GraphPlus" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ja;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				ja,
+				Base,
+			);
+			mainGroup = 4EAE695AD1F489F78EA3E1C6;
+			productRefGroup = 1D5F545FBA1B7116946BB4C6 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				42AEFBAE01D2DFD981F7DA7D /* GraphPlus */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		9F82B2C6D1A44F78A245A615 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				991214FE741E3C90DCE48573 /* bridge.js in Resources */,
+				803A0EC402DFDCB9ED9EB8BD /* dom-shim.js in Resources */,
+				14AF367840B643ADEB58CAFA /* web-core.js in Resources */,
+				B0237D3616875AAE4DBEE4A3 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		70AFFA3CC10687CEED98F05A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				669EA632C470BCF5F78BC242 /* CalcScreen.swift in Sources */,
+				88A9A1A7B0F328D6279F40F2 /* ContentView.swift in Sources */,
+				336AF9FDB176C16F6B046C76 /* Engine.swift in Sources */,
+				1848864BE1DDF2E8E4EF06D5 /* GraphScreen.swift in Sources */,
+				636AF41FE42ADB25364F5CF7 /* Keypad.swift in Sources */,
+				A2B5FD75903E702C1C760E94 /* MathMarkup.swift in Sources */,
+				DF850E3370749F53554D75B3 /* Sheets.swift in Sources */,
+				7C61C00E6DDED5610E39CAE8 /* TableEqScreens.swift in Sources */,
+				B81A94374DDB71FE492D99BB /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		495712BBF92850A215EF2864 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		B8B06D246056B1B6740E0BFE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		76402CAFAAD5FC89AD64F2D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Graph+";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.lethaeian.graphplus";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1E5F342BB568734573C2AEDC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Graph+";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.lethaeian.graphplus";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C6C6C4AE6490A1638F29B90E /* Build configuration list for PBXProject "GraphPlus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				495712BBF92850A215EF2864 /* Debug */,
+				B8B06D246056B1B6740E0BFE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E8A3F521412FF83F015FDA8 /* Build configuration list for PBXNativeTarget "GraphPlus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				76402CAFAAD5FC89AD64F2D8 /* Debug */,
+				1E5F342BB568734573C2AEDC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

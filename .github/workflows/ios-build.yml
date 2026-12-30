@@ -1,0 +1,58 @@
+name: iOS build
+
+on:
+  push:
+    paths:
+      - "graphplus-ios/**"
+      - "graphplus/index.html"
+      - ".github/workflows/ios-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Engine matches the web app
+        run: |
+          python3 graphplus-ios/scripts/sync_engine.py
+          git diff --exit-code -- graphplus-ios/GraphPlus/Engine/web-core.js
+
+      - name: Build for the simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project graphplus-ios/GraphPlus.xcodeproj -scheme GraphPlus \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+
+      - name: Screenshots in the simulator
+        run: |
+          set -x
+          DEV=$(xcrun simctl list devices available | grep -E "^\s+iPhone 1[5-9]( |$)" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          [ -n "$DEV" ] || DEV=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          APP=build/Build/Products/Debug-iphonesimulator/GraphPlus.app
+          xcrun simctl install "$DEV" "$APP"
+          mkdir -p shots
+          for look in light dark; do
+            xcrun simctl ui "$DEV" appearance $look
+            for mode in calc graph table eq; do
+              xcrun simctl terminate "$DEV" io.github.lethaeian.graphplus || true
+              xcrun simctl launch --stdout=$PWD/shots/out.txt --stderr=$PWD/shots/err.txt "$DEV" io.github.lethaeian.graphplus -gpMode $mode
+              sleep 6
+              xcrun simctl io "$DEV" screenshot shots/$look-$mode.png
+            done
+          done
+          echo "---- app stdout/stderr ----"; cat shots/out.txt shots/err.txt || true
+          for f in shots/*.png; do
+            sips -Z 1000 "$f" >/dev/null
+            echo "==SHOT $(basename $f)=="; base64 -i "$f" | tr -d '\n'; echo; echo "==END=="
+          done
