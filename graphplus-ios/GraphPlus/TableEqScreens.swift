@@ -7,20 +7,9 @@ struct TableScreen: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 14) {
-                HStack(spacing: 6) {
-                    Text("開始").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-                    SmallButton(title: "−") { engine.tap("tstart", -1) }
-                    Text(model.start).font(.system(size: 15, weight: .semibold)).monospacedDigit().frame(minWidth: 36)
-                    SmallButton(title: "+") { engine.tap("tstart", 1) }
-                }
-                Spacer(minLength: 0)
-                HStack(spacing: 6) {
-                    Text("刻み").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-                    Segmented(items: model.steps.map { fmt($0) }, selected: model.steps.firstIndex(of: model.step) ?? -1) {
-                        engine.tap("tstep", model.steps[$0])
-                    }
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { startControl; Spacer(minLength: 0); stepControl }
+                VStack(alignment: .leading, spacing: 8) { startControl; stepControl }
             }
             .padding(.horizontal, 12)
             .padding(.top, 12)
@@ -55,6 +44,24 @@ struct TableScreen: View {
         }
     }
 
+    private var startControl: some View {
+        HStack(spacing: 6) {
+            Text("開始").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+            SmallButton(title: "−") { engine.tap("tstart", -1) }
+            Text(model.start).font(.system(size: 15, weight: .semibold)).monospacedDigit().frame(minWidth: 36)
+            SmallButton(title: "+") { engine.tap("tstart", 1) }
+        }
+    }
+
+    private var stepControl: some View {
+        HStack(spacing: 6) {
+            Text("刻み").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+            Segmented(items: model.steps.map { fmt($0) }, selected: model.steps.firstIndex(of: model.step) ?? -1) {
+                engine.tap("tstep", model.steps[$0])
+            }
+        }
+    }
+
     private func header(_ html: String, _ i: Int?) -> some View {
         MathView(html, size: 17)
             .environment(\.mathInk, i.map { Theme.curve($0) } ?? Theme.ink)
@@ -74,10 +81,10 @@ struct EqScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: 8) {
                 Segmented(items: model.types, selected: model.ti) { engine.tap("eqt", $0) }
-                    .padding(.top, 12)
-                MathView(model.template, size: 22)
+                    .padding(.top, 10)
+                MathView(model.template, size: 19)
 
                 Grid(horizontalSpacing: 6, verticalSpacing: 6) {
                     ForEach(0..<model.rows, id: \.self) { r in
@@ -98,19 +105,17 @@ struct EqScreen: View {
                     ResultCard { Text(msg).font(.footnote.weight(.semibold)) }
                 } else {
                     ResultCard {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 6) {
                             Text([model.out.title, model.out.note].compactMap { $0 }.joined(separator: " · "))
                                 .font(.caption.weight(.bold)).foregroundStyle(Theme.muted)
-                            ForEach(Array((model.out.rows ?? []).enumerated()), id: \.offset) { _, row in
-                                ResultRow(row: row)
-                            }
+                            ResultRows(rows: model.out.rows ?? [])
                         }
                     }
                     if let extra = model.out.extra {
                         ResultCard {
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 6) {
                                 Text(extra.title).font(.caption.weight(.bold)).foregroundStyle(Theme.muted)
-                                ForEach(Array(extra.rows.enumerated()), id: \.offset) { _, row in ResultRow(row: row) }
+                                ResultRows(rows: extra.rows)
                             }
                         }
                     }
@@ -135,7 +140,7 @@ private struct EqCellView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .padding(.horizontal, 8).padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: 54)
+            .frame(maxWidth: .infinity, minHeight: 48)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(cell.sel ? Theme.surface : Theme.surface2))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(cell.sel ? Theme.accent : Theme.line, lineWidth: cell.sel ? 1.6 : 1))
@@ -144,15 +149,33 @@ private struct EqCellView: View {
     }
 }
 
+/// Solutions in one line when they fit, otherwise one per line.
+private struct ResultRows: View {
+    let rows: [EqRow]
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 22) { ForEach(Array(rows.enumerated()), id: \.offset) { _, r in ResultRow(row: r, compact: true) } }
+            VStack(alignment: .leading, spacing: 6) { ForEach(Array(rows.enumerated()), id: \.offset) { _, r in ResultRow(row: r, compact: false) } }
+        }
+    }
+}
+
 private struct ResultRow: View {
     let row: EqRow
+    let compact: Bool
     var body: some View {
-        HStack(spacing: 12) {
-            MathView(row.l.contains("<") ? row.l : "<i>\(row.l)</i>", size: 17).environment(\.mathInk, Theme.muted)
-                .frame(minWidth: 30, alignment: .leading)
+        HStack(spacing: 8) {
+            MathView(label, size: 17).environment(\.mathInk, Theme.muted)
+                .frame(minWidth: compact ? 0 : 30, alignment: .leading)
+            Text("=").font(.system(size: 17, design: .serif)).foregroundStyle(Theme.muted)
             MathView("<span class=\"m\">" + row.h + "</span>", size: 21)
-            Spacer(minLength: 0)
+            if !compact { Spacer(minLength: 0) }
         }
+    }
+    /// "x<sub>1</sub>" → italic x with subscript
+    private var label: String {
+        guard let f = row.l.first, f.isLetter else { return row.l }
+        return "<i>\(f)</i>" + row.l.dropFirst()
     }
 }
 
@@ -161,7 +184,7 @@ private struct ResultCard<Content: View>: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
+            .padding(.horizontal, 14).padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.surface2))
             .padding(.horizontal, 12)
     }
@@ -191,7 +214,8 @@ struct Segmented: View {
             ForEach(Array(items.enumerated()), id: \.offset) { i, t in
                 Button { onSelect(i) } label: {
                     Text(t).font(.system(size: 13, weight: .semibold))
-                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .lineLimit(1).fixedSize()
+                        .padding(.horizontal, 9).padding(.vertical, 6)
                         .background(Capsule().fill(i == selected ? Theme.surface : Color.clear)
                             .shadow(color: .black.opacity(i == selected ? 0.08 : 0), radius: 1, y: 1))
                         .foregroundStyle(i == selected ? Theme.ink : Theme.muted)
